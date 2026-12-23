@@ -4,82 +4,83 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { LoadStatus } from '../../components/LoadStatus.tsx';
 import { fetchData, useLoaded } from '../../lib/useLoaded.ts';
-import { HOURS, MONTHS, cellAt, densityOf, highestCell, moveCell, statusOf } from './air.ts';
+import { BLOCKS, BLOCK_HOURS, LEVELS, MONTHS, cellAt, extremes, highestCell, hoursAt, levelOf, moveCell, rangeOf } from './air.ts';
 import type { AirData, Cell, CellPosition } from './air.ts';
 
 const MONTH_NAMES = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-/** Urutan titik menyala di ubin 4x4, supaya kepadatannya naik merata. */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-
-const tile = (body: string) =>
-  `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" shape-rendering="crispEdges">${body}</svg>`,
-  )}")`;
-
-/** Indeks 1 sampai 16 adalah kepadatan titik, indeks 0 untuk kotak tanpa data. */
-const PATTERNS = Array.from({ length: 17 }, (_, density) =>
-  density === 0
-    ? tile('<path d="M0 8L8 0" stroke="#55555d" stroke-width="1"/>')
-    : tile(
-        BAYER.map((order, i) =>
-          order < density ? `<rect x="${(i % 4) * 2}" y="${Math.floor(i / 4) * 2}" width="2" height="2" fill="#cfcfd3"/>` : '',
-        ).join(''),
-      ),
-);
-
-const LEGEND: readonly [name: string, density: number][] = [
-  ['tidak ada data', 0],
-  ...[60, 100, 140, 175].map((aqi): [string, number] => [`AQI ${aqi}`, densityOf(aqi)]),
-];
+/** Wajah tiap kategori sebagai gambar latar, satu piksel per satuan. */
+const FACES = LEVELS.map(({ face }) => {
+  const dots = face.flatMap((row, y) => [...row].map((dot, x) => (dot === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 11" shape-rendering="crispEdges"><path fill="#cfcfd3" d="${dots}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+});
 
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}.00`;
 
-const momentName = ({ month, hour }: CellPosition) => `${MONTH_NAMES[month]} pukul ${clock(hour)}`;
+const span = (block: number) => `pukul ${clock(block * BLOCK_HOURS)}–${clock((block + 1) * BLOCK_HOURS)}`;
+
+const momentName = ({ month, block }: CellPosition) => `${MONTH_NAMES[month]} ${span(block)}`;
 
 const describe = (at: CellPosition, cell: Cell | null) =>
   `${momentName(at)}: ${
-    cell ? `AQI ${Math.round(cell.mean)}, ${statusOf(cell.mean).toLowerCase()}` : 'tidak ada data'
+    cell ? `AQI ${Math.round(cell.mean)}, ${LEVELS[levelOf(cell.mean)].name.toLowerCase()}` : 'tidak ada data'
   }`;
 
 function Grid({ data, year }: { data: AirData; year: string | null }) {
   const [at, setAt] = useState<CellPosition>(() => highestCell(data, year));
   const grid = useRef<HTMLDivElement>(null);
   const chosen = cellAt(data, year, at);
+  const typical = extremes(data, year);
 
   const onKeyDown = (e: KeyboardEvent) => {
     const next = moveCell(at, e.key);
     if (!next) return;
     e.preventDefault();
     setAt(next);
-    grid.current?.querySelector<HTMLElement>(`[data-at="${next.month}-${next.hour}"]`)?.focus();
+    grid.current?.querySelector<HTMLElement>(`[data-at="${next.month}-${next.block}"]`)?.focus();
   };
   const onPointer = (e: PointerEvent) => {
     // Saat jari digeser, e.target tetap kotak pertama yang disentuh.
     const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-at]');
     if (!cell || !grid.current?.contains(cell)) return;
-    const [month, hour] = (cell.dataset.at ?? '').split('-').map(Number);
-    if (month !== at.month || hour !== at.hour) setAt({ month, hour });
+    const [month, block] = (cell.dataset.at ?? '').split('-').map(Number);
+    if (month !== at.month || block !== at.block) setAt({ month, block });
   };
 
   return (
     <>
-      <div className="answer" role="status">
-        <b>{`${momentName(at)}${chosen ? `: AQI ${Math.round(chosen.mean)}` : ''}`}</b>
-        <p className="dim">
-          {chosen
-            ? `${statusOf(chosen.mean)}. Rata-rata dari ${chosen.count.toLocaleString('id-ID')} pembacaan.`
-            : 'Tidak ada data di bulan dan jam ini.'}
+      {typical && (
+        <p>
+          Rata-rata udara paling bersih {span(typical.cleanest)}, dan paling buruk {span(typical.dirtiest)}.
         </p>
+      )}
+      <div className="answer air-answer" role="status">
+        <b>{`${momentName(at)}${chosen ? `: AQI ${Math.round(chosen.mean)}` : ''}`}</b>
+        {chosen ? (
+          <>
+            <p className="dim">
+              {LEVELS[levelOf(chosen.mean)].name}. Rata-rata dari {chosen.count.toLocaleString('id-ID')} pembacaan.
+            </p>
+            <p className="dim">
+              Per jam:{' '}
+              {hoursAt(data, year, at)
+                .map(({ hour, mean }) => `${clock(hour)} AQI ${mean === null ? '–' : Math.round(mean)}`)
+                .join(', ')}
+            </p>
+          </>
+        ) : (
+          <p className="dim">Tidak ada data di bulan dan jam ini.</p>
+        )}
       </div>
-      <div className="air-wrap">
+      <div>
         <div
           ref={grid}
           className="air"
           role="grid"
-          aria-label="Rata-rata AQI per bulan dan jam"
+          aria-label="Rata-rata AQI per bulan dan tiga jam"
           onKeyDown={onKeyDown}
           onPointerDown={onPointer}
           onPointerMove={onPointer}
@@ -89,39 +90,44 @@ function Grid({ data, year }: { data: AirData; year: string | null }) {
               <span role="rowheader" aria-label={MONTH_NAMES[month]}>
                 {MONTH_NAMES[month].slice(0, 3)}
               </span>
-              {Array.from({ length: HOURS }, (_, hour) => {
-                const cell = cellAt(data, year, { month, hour });
-                const isChosen = month === at.month && hour === at.hour;
+              {Array.from({ length: BLOCKS }, (_, block) => {
+                const cell = cellAt(data, year, { month, block });
+                const isChosen = month === at.month && block === at.block;
                 return (
                   <span
-                    key={hour}
+                    key={block}
                     role="gridcell"
-                    data-at={`${month}-${hour}`}
-                    aria-label={describe({ month, hour }, cell)}
+                    data-at={`${month}-${block}`}
+                    aria-label={describe({ month, block }, cell)}
                     aria-selected={isChosen}
                     tabIndex={isChosen ? 0 : -1}
-                    style={{ backgroundImage: PATTERNS[cell ? densityOf(cell.mean) : 0] }}
-                  />
+                  >
+                    {cell && <i style={{ backgroundImage: FACES[levelOf(cell.mean)] }} />}
+                    {cell ? Math.round(cell.mean) : '–'}
+                  </span>
                 );
               })}
             </div>
           ))}
         </div>
         <div className="air-hours" aria-hidden="true">
-          {[0, 6, 12, 18].map((hour) => (
-            <span key={hour}>{clock(hour)}</span>
+          <span>Jam</span>
+          {Array.from({ length: BLOCKS }, (_, block) => (
+            <span key={block}>{String(block * BLOCK_HOURS).padStart(2, '0')}</span>
           ))}
         </div>
       </div>
-      <ul className="legend" aria-label="Arti pola">
-        {LEGEND.map(([name, density]) => (
+      <ul className="legend" aria-label="Arti wajah">
+        {LEVELS.map(({ name }, level) => (
           <li key={name}>
-            <i style={{ backgroundImage: PATTERNS[density] }} />
-            {name}
+            <i style={{ backgroundImage: FACES[level] }} />
+            {name}, {rangeOf(level)}
           </li>
         ))}
       </ul>
-      <p className="dim">Makin rapat titiknya, makin buruk udaranya. Arahkan kursor, sentuh, atau pakai tombol panah.</p>
+      <p className="dim">
+        Angkanya adalah indeks kualitas udara (AQI). Makin tinggi, makin buruk. Arahkan kursor, sentuh, atau pakai tombol panah.
+      </p>
     </>
   );
 }

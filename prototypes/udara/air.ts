@@ -1,64 +1,190 @@
 /** Per tahun: jumlah nilai AQI dan banyaknya pembacaan di 12 bulan x 24 jam, bulan demi bulan. */
 export type AirData = Record<string, { sum: number[]; count: number[] }>;
 
-/** month 0 sampai 11, hour 0 sampai 23. */
-export type CellPosition = { month: number; hour: number };
+/** month 0 sampai 11, block 0 sampai 7. Satu block adalah tiga jam. */
+export type CellPosition = { month: number; block: number };
 
 export type Cell = { mean: number; count: number };
 
-export const HOURS = 24;
 export const MONTHS = 12;
+export const BLOCK_HOURS = 3;
+export const BLOCKS = 24 / BLOCK_HOURS;
 
-/** Rata-rata di satu kotak. year null berarti semua tahun digabung. null jika tidak ada pembacaan. */
-export function cellAt(data: AirData, year: string | null, { month, hour }: CellPosition): Cell | null {
-  const at = month * HOURS + hour;
+/** year null berarti semua tahun digabung. null jika tidak ada pembacaan. */
+function average(data: AirData, year: string | null, month: number, firstHour: number, hours: number): Cell | null {
   let sum = 0;
   let count = 0;
   for (const part of year === null ? Object.values(data) : [data[year]]) {
-    sum += part.sum[at];
-    count += part.count[at];
+    for (let at = month * 24 + firstHour; at < month * 24 + firstHour + hours; at++) {
+      sum += part.sum[at];
+      count += part.count[at];
+    }
   }
   return count === 0 ? null : { mean: sum / count, count };
 }
 
+/** Rata-rata di satu kotak. */
+export const cellAt = (data: AirData, year: string | null, { month, block }: CellPosition) =>
+  average(data, year, month, block * BLOCK_HOURS, BLOCK_HOURS);
+
+/** Rata-rata tiap jam di dalam satu kotak. */
+export const hoursAt = (data: AirData, year: string | null, { month, block }: CellPosition) =>
+  Array.from({ length: BLOCK_HOURS }, (_, i) => {
+    const hour = block * BLOCK_HOURS + i;
+    return { hour, mean: average(data, year, month, hour, 1)?.mean ?? null };
+  });
+
 export function highestCell(data: AirData, year: string | null): CellPosition {
-  let best = { month: 0, hour: 0 };
+  let best = { month: 0, block: 0 };
   for (let month = 0; month < MONTHS; month++) {
-    for (let hour = 0; hour < HOURS; hour++) {
-      const here = cellAt(data, year, { month, hour });
-      if (here && here.mean > (cellAt(data, year, best)?.mean ?? -1)) best = { month, hour };
+    for (let block = 0; block < BLOCKS; block++) {
+      const here = cellAt(data, year, { month, block });
+      if (here && here.mean > (cellAt(data, year, best)?.mean ?? -1)) best = { month, block };
     }
   }
   return best;
 }
 
-/** Banyaknya titik yang menyala di ubin 4x4, 1 sampai 16. Rata-rata di data ini berkisar 60 sampai 177. */
-export function densityOf(mean: number): number {
-  return Math.min(16, Math.max(1, Math.round((mean - 25) / 10)));
+/**
+ * Tiga jam yang rata-ratanya paling rendah dan paling tinggi. Tiap bulan berbobot sama. Bulan yang tidak lengkap
+ * dilewati, supaya tidak hanya menaikkan atau menurunkan sebagian jam. null jika tidak ada bulan yang lengkap.
+ */
+export function extremes(data: AirData, year: string | null): { cleanest: number; dirtiest: number } | null {
+  const totals = Array<number>(BLOCKS).fill(0);
+  let complete = 0;
+  for (let month = 0; month < MONTHS; month++) {
+    const cells = totals.map((_, block) => cellAt(data, year, { month, block }));
+    if (!cells.every((cell) => cell !== null)) continue;
+    complete++;
+    cells.forEach((cell, block) => (totals[block] += cell.mean));
+  }
+  if (complete === 0) return null;
+  return { cleanest: totals.indexOf(Math.min(...totals)), dirtiest: totals.indexOf(Math.max(...totals)) };
 }
 
-const STATUSES: readonly [limit: number, name: string][] = [
-  [50, 'Baik'],
-  [100, 'Sedang'],
-  [150, 'Tidak sehat bagi kelompok sensitif'],
-  [200, 'Tidak sehat'],
-  [300, 'Sangat tidak sehat'],
+/** Kategori US AQI, dengan batas atasnya dan wajahnya dalam piksel. */
+export const LEVELS: readonly { limit: number; name: string; face: readonly string[] }[] = [
+  {
+    limit: 50,
+    name: 'Baik',
+    face: [
+      '...#####...',
+      '..#.....#..',
+      '.#.......#.',
+      '#..#...#..#',
+      '#..#...#..#',
+      '#.........#',
+      '#.#.....#.#',
+      '#..#####..#',
+      '.#.......#.',
+      '..#.....#..',
+      '...#####...',
+    ],
+  },
+  {
+    limit: 100,
+    name: 'Sedang',
+    face: [
+      '...#####...',
+      '..#.....#..',
+      '.#.......#.',
+      '#.........#',
+      '#..#...#..#',
+      '#..#...#..#',
+      '#.........#',
+      '#..#####..#',
+      '.#.......#.',
+      '..#.....#..',
+      '...#####...',
+    ],
+  },
+  {
+    limit: 150,
+    name: 'Tidak sehat bagi kelompok sensitif',
+    face: [
+      '...#####...',
+      '..#.....#..',
+      '.#.......#.',
+      '#.##...##.#',
+      '#..#...#..#',
+      '#..#...#..#',
+      '#.........#',
+      '#...###...#',
+      '.#.#...#.#.',
+      '..#.....#..',
+      '...#####...',
+    ],
+  },
+  {
+    limit: 200,
+    name: 'Tidak sehat',
+    face: [
+      '...#####...',
+      '..#.....#..',
+      '.#.......#.',
+      '#.........#',
+      '#..#...#..#',
+      '#..#...#..#',
+      '###########',
+      '#.#######.#',
+      '.#########.',
+      '..#######..',
+      '...#####...',
+    ],
+  },
+  {
+    limit: 300,
+    name: 'Sangat tidak sehat',
+    face: [
+      '...#####...',
+      '..#.....#..',
+      '.#.......#.',
+      '##.#...#.##',
+      '#.#.....#.#',
+      '##.#...#.##',
+      '###########',
+      '#.#######.#',
+      '.#########.',
+      '..#######..',
+      '...#####...',
+    ],
+  },
+  {
+    limit: Infinity,
+    name: 'Berbahaya',
+    face: [
+      '...#####...',
+      '..#######..',
+      '.#########.',
+      '##...#...##',
+      '##...#...##',
+      '##...#...##',
+      '#####.#####',
+      '.#########.',
+      '..#.#.#.#..',
+      '..#.#.#.#..',
+      '..#######..',
+    ],
+  },
 ];
 
-/** Kategori US AQI. */
-export function statusOf(mean: number): string {
-  return STATUSES.find(([limit]) => Math.round(mean) <= limit)?.[1] ?? 'Berbahaya';
+/** Urutan kategorinya di LEVELS. Dibulatkan dulu supaya cocok dengan angka yang tampil. */
+export const levelOf = (mean: number) => LEVELS.findIndex(({ limit }) => Math.round(mean) <= limit);
+
+export function rangeOf(level: number): string {
+  const from = level === 0 ? 0 : LEVELS[level - 1].limit + 1;
+  return level === LEVELS.length - 1 ? `${from}+` : `${from}–${LEVELS[level].limit}`;
 }
 
-/** Kotak tujuan untuk tombol keyboard, atau null jika tombolnya bukan untuk kisi. */
-export function moveCell({ month, hour }: CellPosition, key: string): CellPosition | null {
+/** Kotak tujuan untuk tombol keyboard, atau null jika tombolnya bukan untuk tabel. */
+export function moveCell({ month, block }: CellPosition, key: string): CellPosition | null {
   switch (key) {
-    case 'ArrowLeft': return { month, hour: Math.max(0, hour - 1) };
-    case 'ArrowRight': return { month, hour: Math.min(HOURS - 1, hour + 1) };
-    case 'ArrowUp': return { month: Math.max(0, month - 1), hour };
-    case 'ArrowDown': return { month: Math.min(MONTHS - 1, month + 1), hour };
-    case 'Home': return { month, hour: 0 };
-    case 'End': return { month, hour: HOURS - 1 };
+    case 'ArrowLeft': return { month, block: Math.max(0, block - 1) };
+    case 'ArrowRight': return { month, block: Math.min(BLOCKS - 1, block + 1) };
+    case 'ArrowUp': return { month: Math.max(0, month - 1), block };
+    case 'ArrowDown': return { month: Math.min(MONTHS - 1, month + 1), block };
+    case 'Home': return { month, block: 0 };
+    case 'End': return { month, block: BLOCKS - 1 };
     default: return null;
   }
 }
