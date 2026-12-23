@@ -1,6 +1,5 @@
 :root {
   --desk: #101011;
-  --dot: #1f1f21;
   --win: #101011;
   --line: #8c8c94;
   --text: #cfcfd3;
@@ -206,72 +205,59 @@ html[data-pembuka] .boot {
   }
 }
 
-/* Desktop dan folder */
+/* Desktop dan ikon folder */
 .desk {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(var(--dot) 1px, transparent 1.2px) 0 0 / 8px 8px var(--desk);
+}
+
+/* Menempel di layar, juga saat halamannya digulir di HP. */
+.wallpaper {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: calc(100% - 46px);
+  pointer-events: none;
 }
 
 .icons {
   position: absolute;
   left: 20px;
   top: 24px;
-  display: grid;
-  gap: 18px;
   width: 132px;
-  list-style: none;
 }
 
-.icons button {
+.icon {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 8px;
   width: 100%;
+  height: 100%;
   padding: 6px 4px;
   border: 0;
   background: none;
   line-height: 1.2;
 }
 
-.icons svg {
+.icon svg {
   width: 64px;
   height: 52px;
   shape-rendering: crispEdges;
 }
 
-.icons span {
+.icon span {
   padding: 2px 6px;
   background: var(--desk);
 }
 
-.icons button:hover span,
-.icons button:focus-visible span {
+.icon:hover span,
+.icon:focus-visible span {
   background: var(--sel);
   color: var(--selt);
-}
-
-/* Layar pendek, misalnya HP mendatar: folder menjadi dua kolom supaya semuanya terjangkau. */
-@media (min-width: 721px) and (max-height: 520px) {
-  .icons {
-    left: 6px;
-    top: 12px;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 0;
-    width: 180px;
-    font-size: 12px;
-  }
-
-  .icons svg {
-    width: 48px;
-    height: 39px;
-  }
-
-  .icons span {
-    padding: 2px;
-  }
 }
 
 /* Jendela. Posisi awal sama dengan placeWindow() untuk jendela pertama. */
@@ -365,6 +351,52 @@ dt {
 
 dd {
   overflow-wrap: anywhere;
+}
+
+/* File Explorer. top sama dengan padding .win-body, karena sticky dihitung dari dalam padding itu. */
+.explorer-bar {
+  position: sticky;
+  top: -20px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+  margin: -20px -22px 0;
+  padding: 8px;
+  border-bottom: 2px solid var(--line);
+  background: var(--win);
+}
+
+.explorer-bar .btn {
+  padding: 4px 12px;
+}
+
+.explorer-bar .btn:disabled {
+  background: var(--win);
+  color: var(--fall);
+  cursor: default;
+}
+
+.explorer-bar p {
+  flex: 1;
+  padding: 4px 10px;
+  border: 2px solid var(--line);
+  color: var(--dim);
+}
+
+.win-body .explorer-status {
+  max-width: none;
+  margin: 0 -22px -22px;
+  padding: 6px 12px;
+  border-top: 2px solid var(--line);
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.folders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
 }
 
 /* Isi folder */
@@ -1035,7 +1067,59 @@ progress::-moz-progress-bar {
   gap: 8px;
 }
 
-/* Belajar */
+/* Pengalaman dan Skills */
+.entry {
+  display: grid;
+  gap: 8px;
+}
+
+.entry + .entry {
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 2px solid var(--line);
+}
+
+.entry > ul:not(.roles) {
+  display: grid;
+  gap: 4px;
+  padding-left: 2ch;
+  list-style: square;
+}
+
+.roles {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.roles li {
+  display: grid;
+  grid-template-columns: 24ch 1fr;
+  gap: 2px 14px;
+  align-items: baseline;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  background: var(--sel);
+  color: var(--selt);
+}
+
 .timeline {
   display: grid;
   gap: 12px;
@@ -1054,10 +1138,6 @@ progress::-moz-progress-bar {
   margin-top: 14px;
 }
 
-.phone-only {
-  display: none;
-}
-
 .wire {
   position: fixed;
   z-index: 1000;
@@ -1065,22 +1145,127 @@ progress::-moz-progress-bar {
   pointer-events: none;
 }
 
-/* Bilah bawah */
+/* Bilah bawah. Di atas semua jendela, supaya menunya tidak tertutup. */
 .task {
+  position: relative;
+  z-index: 100;
   flex: none;
   display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 6px;
+  height: 46px;
+  padding: 0 6px;
   border-top: 2px solid var(--line);
   background: var(--win);
 }
 
 .task .btn {
-  padding: 6px 14px;
+  height: 32px;
+  padding: 0 12px;
+  white-space: nowrap;
 }
 
-.task .btn-main {
-  margin-left: auto;
+.pixel-icon {
+  flex: none;
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.task .start {
+  flex: none;
+  color: var(--acc);
+}
+
+.task .start .pixel-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.task .start:hover,
+.task .start[aria-expanded='true'],
+.open-windows [aria-current] {
+  background: var(--sel);
+  color: var(--selt);
+}
+
+.open-windows {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.open-windows li {
+  flex: none;
+}
+
+.open-windows .btn:focus-visible {
+  outline-offset: -4px;
+}
+
+.clock {
+  flex: none;
+  padding: 0 8px;
+  color: var(--dim);
+}
+
+.menu {
+  position: absolute;
+  left: 6px;
+  bottom: calc(100% + 6px);
+  width: 250px;
+  max-height: calc(100dvh - 64px);
+  overflow: auto;
+  border: 2px solid var(--line);
+  background: var(--win);
+}
+
+.menu p {
+  padding: 0 14px 10px;
+}
+
+.menu .menu-name {
+  padding: 12px 14px 0;
+  font: 400 18px/1.2 var(--head), monospace;
+}
+
+.menu ul {
+  padding: 4px 0;
+  border-top: 2px solid var(--line);
+  list-style: none;
+}
+
+.menu li > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu li > :hover,
+.menu li > :focus-visible {
+  background: var(--sel);
+  color: var(--selt);
+}
+
+.menu li > :focus-visible {
+  outline-offset: -2px;
+}
+
+/* Layar pendek, misalnya HP mendatar: semua isi menu tetap terlihat tanpa menggulir. */
+@media (max-height: 420px) {
+  .menu li > * {
+    padding-block: 3px;
+  }
 }
 
 .no-script {
@@ -1112,10 +1297,28 @@ progress::-moz-progress-bar {
 
   .icons {
     position: static;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    width: auto;
     margin-bottom: 16px;
+  }
+
+  .folders {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .explorer-bar {
+    top: -16px;
+    margin: -16px -16px 0;
+  }
+
+  .win-body .explorer-status {
+    margin: 0 -16px -16px;
+  }
+
+  .roles li {
+    grid-template-columns: 1fr;
+  }
+
+  .menu li > * {
+    padding-block: 10px;
   }
 
   .win {
@@ -1201,20 +1404,6 @@ progress::-moz-progress-bar {
   .task {
     position: sticky;
     bottom: 0;
-    z-index: 100;
-  }
-
-  .task .btn {
-    padding: 8px 10px;
-    white-space: nowrap;
-  }
-
-  .task-github {
-    display: none;
-  }
-
-  .phone-only {
-    display: inline-block;
   }
 }
 
@@ -1229,26 +1418,28 @@ progress::-moz-progress-bar {
   }
 }
 
-/* HP mendatar yang kecil: folder satu baris, supaya isi Tentang langsung terlihat. */
+/* HP mendatar yang kecil: ikonnya kecil, supaya isi Tentang langsung terlihat. */
 @media (max-width: 720px) and (max-height: 520px) {
   .desk {
     padding: 8px 12px 16px;
   }
 
   .icons {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
     margin-bottom: 8px;
     font-size: 12px;
   }
 
-  .icons button {
+  .icon {
     gap: 4px;
   }
 
-  .icons svg {
+  .icon svg {
     width: 48px;
     height: 39px;
+  }
+
+  .menu li > * {
+    padding-block: 3px;
   }
 
   .win-body {
@@ -1256,8 +1447,13 @@ progress::-moz-progress-bar {
     padding: 12px 16px;
   }
 
-  .tabs {
+  .tabs,
+  .explorer-bar {
     top: -12px;
     margin-top: -12px;
+  }
+
+  .win-body .explorer-status {
+    margin-bottom: -12px;
   }
 }

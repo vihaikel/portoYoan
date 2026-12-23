@@ -1,21 +1,135 @@
-import { PROFILE } from '../content/profile.ts';
-import type { OpenWindow } from '../lib/windows.ts';
+'use client';
 
-export function Taskbar({ onOpen }: { onOpen: OpenWindow }) {
+import { useEffect, useRef, useState } from 'react';
+import { PROFILE } from '../content/profile.ts';
+import { windowTitle } from '../lib/windows.ts';
+import type { OpenWindow, WindowId, WindowItem } from '../lib/windows.ts';
+import { PixelIcon } from './PixelIcon.tsx';
+
+const PAGES = [
+  ['tentang', 'Tentang'],
+  ['skills', 'Skills'],
+  ['pengalaman', 'Pengalaman'],
+  ['project', 'Project'],
+] as const;
+
+const timeNow = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+/** Kosong di HTML statis, karena jamnya baru diketahui di browser pengunjung. */
+function Clock() {
+  const [time, setTime] = useState('');
+  useEffect(() => {
+    setTime(timeNow());
+    const timer = window.setInterval(() => setTime(timeNow()), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <time className="clock">{time}</time>;
+}
+
+type Props = {
+  windows: readonly WindowItem[];
+  top: WindowId | null;
+  menuOpen: boolean;
+  onMenu: (open: boolean) => void;
+  onOpen: OpenWindow;
+  /** Membawa jendela yang sudah terbuka ke depan. */
+  onShow: (id: WindowId) => void;
+};
+
+export function Taskbar({ windows, top, menuOpen, onMenu, onOpen, onShow }: Props) {
+  const nav = useRef<HTMLElement>(null);
+  const start = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // Di layar sempit deretan jendelanya digeser, jadi tombol jendela teratas dibawa ke tempat yang terlihat.
+  useEffect(() => {
+    const box = list.current;
+    const button = box?.querySelector<HTMLElement>('[aria-current]');
+    if (!box || !button) return;
+    const { left, right } = box.getBoundingClientRect();
+    const at = button.getBoundingClientRect();
+    if (at.left < left) box.scrollLeft += at.left - left;
+    else if (at.right > right) box.scrollLeft += at.right - right;
+  }, [top, windows.length]);
+
+  // Menu tertutup saat pengunjung menekan atau berpindah ke luar bilah bawah.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const leave = (e: Event) => {
+      if (!nav.current?.contains(e.target as Node)) onMenu(false);
+    };
+    document.addEventListener('pointerdown', leave, true);
+    document.addEventListener('focusin', leave);
+    return () => {
+      document.removeEventListener('pointerdown', leave, true);
+      document.removeEventListener('focusin', leave);
+    };
+  }, [menuOpen, onMenu]);
+
+  const choose = (id: WindowId) => {
+    onMenu(false);
+    // Isi menunya hilang, jadi fokus nanti kembali ke tombol menu.
+    if (start.current) onOpen(id, start.current);
+  };
+
   return (
-    <nav id="task" className="task" aria-label="Bilah bawah">
-      <button type="button" className="btn" onClick={(e) => onOpen('tentang', e.currentTarget)}>
-        Tentang
+    <nav id="task" ref={nav} className="task" aria-label="Bilah bawah">
+      <button
+        ref={start}
+        id="start"
+        type="button"
+        className="btn start"
+        aria-label="Menu"
+        aria-expanded={menuOpen}
+        aria-controls="menu"
+        onClick={() => onMenu(!menuOpen)}
+      >
+        <PixelIcon name="menu" />
       </button>
-      <button type="button" className="btn" onClick={(e) => onOpen('belajar', e.currentTarget)}>
-        Belajar
-      </button>
-      <a className="btn task-github" href={PROFILE.github} target="_blank" rel="noopener">
-        GitHub
-      </a>
-      <button type="button" className="btn btn-main" onClick={(e) => onOpen('kontak', e.currentTarget)}>
-        Hubungi saya
-      </button>
+      <div id="menu" className="menu" hidden={!menuOpen}>
+        <p className="menu-name">{PROFILE.name}</p>
+        <p className="dim">Mencari magang ML dan AI</p>
+        <ul>
+          {PAGES.map(([id, label]) => (
+            <li key={id}>
+              <button type="button" onClick={() => choose(id)}>
+                <PixelIcon name={id} />
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <ul aria-label="Kontak">
+          <li>
+            <a href={PROFILE.linkedin} target="_blank" rel="noopener" onClick={() => onMenu(false)}>
+              <PixelIcon name="linkedin" />
+              LinkedIn
+            </a>
+          </li>
+          <li>
+            <a href={PROFILE.github} target="_blank" rel="noopener" onClick={() => onMenu(false)}>
+              <PixelIcon name="github" />
+              GitHub
+            </a>
+          </li>
+          <li>
+            <button type="button" onClick={() => choose('kontak')}>
+              <PixelIcon name="email" />
+              Email
+            </button>
+          </li>
+        </ul>
+      </div>
+      <ul ref={list} className="open-windows" aria-label="Jendela yang terbuka">
+        {windows.map(({ id }) => (
+          <li key={id}>
+            <button type="button" className="btn" aria-current={id === top || undefined} onClick={() => onShow(id)}>
+              {windowTitle(id)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Clock />
     </nav>
   );
 }

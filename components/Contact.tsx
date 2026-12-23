@@ -35,7 +35,7 @@ export function Contact() {
           <a className="btn" href={PROFILE.linkedin} target="_blank" rel="noopener">
             Buka LinkedIn
           </a>
-          <a className="btn phone-only" href={PROFILE.github} target="_blank" rel="noopener">
+          <a className="btn" href={PROFILE.github} target="_blank" rel="noopener">
             Buka GitHub
           </a>
         </div>

@@ -48,7 +48,8 @@ test('geseran tidak bisa menghilangkan bilah judul', () => {
 
 test('judul jendela', () => {
   assert.equal(windowTitle('proyek/vendai'), 'VendAI');
-  assert.equal(windowTitle('folder/computer-vision'), 'Computer Vision');
+  assert.equal(windowTitle('project'), 'File Explorer');
+  assert.equal(windowTitle('pengalaman'), 'Pengalaman');
   assert.equal(windowTitle('kontak'), 'Hubungi saya');
 });
 

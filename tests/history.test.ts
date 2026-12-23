@@ -5,8 +5,8 @@ import type { Entry } from '../lib/history.ts';
 import { INITIAL_WINDOWS, closeWindow, openWindow } from '../lib/windows.ts';
 import type { WindowId, WindowsState } from '../lib/windows.ts';
 
-const ML: WindowId = 'folder/machine-learning';
-const CV: WindowId = 'folder/computer-vision';
+const ML: WindowId = 'proyek/vendai';
+const CV: WindowId = 'project';
 
 /** Riwayat browser tiruan: menjalankan langkah sampai alamat cocok dengan jendela teratas. */
 function browser() {
@@ -26,6 +26,8 @@ function browser() {
   return {
     open: (id: WindowId) => settle(openWindow(state, id)),
     close: (id: WindowId) => settle(closeWindow(state, id)),
+    /** Folder dibuka di dalam File Explorer: satu langkah baru untuk jendela yang sama. */
+    enterFolder: () => entries.splice(++at, Infinity, { top: 'project', under: 'project', fromRoot: true }),
     trail: () => entries.slice(0, at + 1).map((e) => e.top),
   };
 }
@@ -72,4 +74,16 @@ test('membuka dan menutup dari desktop kosong kembali ke desktop kosong', () => 
   assert.deepEqual(b.trail(), [null, ML]);
   b.close(ML);
   assert.deepEqual(b.trail(), [null]);
+});
+
+test('menutup File Explorer dari dalam folder tidak menyisakan jejak foldernya', () => {
+  const b = browser();
+  b.open(CV);
+  b.enterFolder();
+  b.open(ML);
+  assert.deepEqual(b.trail(), ['tentang', CV, CV, ML]);
+  b.close(ML);
+  assert.deepEqual(b.trail(), ['tentang', CV, CV]);
+  b.close(CV);
+  assert.deepEqual(b.trail(), ['tentang']);
 });
