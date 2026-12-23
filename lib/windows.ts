@@ -2,7 +2,8 @@ import { FOLDERS, PROJECTS } from '../content/projects.ts';
 import type { ProjectId } from '../content/projects.ts';
 
 /** project adalah File Explorer. Folder yang terbuka di dalamnya dicatat terpisah. */
-export type WindowId = 'tentang' | 'skills' | 'pengalaman' | 'project' | 'kontak' | `proyek/${ProjectId}`;
+export type WindowId =
+  | 'tentang' | 'skills' | 'pengalaman' | 'project' | 'kontak' | 'email' | 'tulis-email' | `proyek/${ProjectId}`;
 
 /** opener: tombol yang ditekan. Safari tidak memindahkan fokus ke tombol yang diklik, jadi harus disebut. */
 export type OpenWindow = (id: WindowId, opener: HTMLElement) => void;
@@ -30,6 +31,8 @@ const TITLES: ReadonlyMap<WindowId, string> = new Map<WindowId, string>([
   ['pengalaman', 'Pengalaman'],
   ['project', 'File Explorer'],
   ['kontak', 'Hubungi saya'],
+  ['email', 'Email'],
+  ['tulis-email', 'Tulis email'],
   ...FOLDERS.flatMap((f) => f.projects.map((p): [WindowId, string] => [`proyek/${p}`, PROJECTS[p].name])),
 ]);
 

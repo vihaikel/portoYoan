@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { APPS } from '../content/apps.ts';
 import { PROFILE } from '../content/profile.ts';
+import type { PlaceId } from '../lib/places.ts';
 import { windowTitle } from '../lib/windows.ts';
 import type { OpenWindow, WindowId, WindowItem } from '../lib/windows.ts';
 import { PixelIcon } from './PixelIcon.tsx';
@@ -10,7 +12,6 @@ const PAGES = [
   ['tentang', 'Tentang'],
   ['skills', 'Skills'],
   ['pengalaman', 'Pengalaman'],
-  ['project', 'Project'],
 ] as const;
 
 const timeNow = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -32,11 +33,13 @@ type Props = {
   menuOpen: boolean;
   onMenu: (open: boolean) => void;
   onOpen: OpenWindow;
+  /** Membuka folder di File Explorer. */
+  onPlace: (place: PlaceId, opener: HTMLElement) => void;
   /** Membawa jendela yang sudah terbuka ke depan. */
   onShow: (id: WindowId) => void;
 };
 
-export function Taskbar({ windows, top, menuOpen, onMenu, onOpen, onShow }: Props) {
+export function Taskbar({ windows, top, menuOpen, onMenu, onOpen, onPlace, onShow }: Props) {
   const nav = useRef<HTMLElement>(null);
   const start = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -71,6 +74,10 @@ export function Taskbar({ windows, top, menuOpen, onMenu, onOpen, onShow }: Prop
     // Isi menunya hilang, jadi fokus nanti kembali ke tombol menu.
     if (start.current) onOpen(id, start.current);
   };
+  const chooseProjects = () => {
+    onMenu(false);
+    if (start.current) onPlace('projects', start.current);
+  };
 
   return (
     <nav id="task" ref={nav} className="task" aria-label="Bilah bawah">
@@ -98,26 +105,30 @@ export function Taskbar({ windows, top, menuOpen, onMenu, onOpen, onShow }: Prop
               </button>
             </li>
           ))}
-        </ul>
-        <ul aria-label="Kontak">
           <li>
-            <a href={PROFILE.linkedin} target="_blank" rel="noopener" onClick={() => onMenu(false)}>
-              <PixelIcon name="linkedin" />
-              LinkedIn
-            </a>
-          </li>
-          <li>
-            <a href={PROFILE.github} target="_blank" rel="noopener" onClick={() => onMenu(false)}>
-              <PixelIcon name="github" />
-              GitHub
-            </a>
-          </li>
-          <li>
-            <button type="button" onClick={() => choose('kontak')}>
-              <PixelIcon name="email" />
-              Email
+            <button type="button" onClick={chooseProjects}>
+              <PixelIcon name="project" />
+              Projects
             </button>
           </li>
+        </ul>
+        <h2 id="menu-apps">Apps</h2>
+        <ul aria-labelledby="menu-apps">
+          {APPS.map((app) => (
+            <li key={app.id}>
+              {'href' in app ? (
+                <a href={app.href} target="_blank" rel="noopener" onClick={() => onMenu(false)}>
+                  <PixelIcon name={app.id} />
+                  {app.name}
+                </a>
+              ) : (
+                <button type="button" onClick={() => choose(app.opens)}>
+                  <PixelIcon name={app.id} />
+                  {app.name}
+                </button>
+              )}
+            </li>
+          ))}
         </ul>
       </div>
       <ul ref={list} className="open-windows" aria-label="Jendela yang terbuka">

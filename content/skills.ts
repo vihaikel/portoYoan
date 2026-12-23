@@ -1,54 +1,35 @@
-import type { ProjectId } from './projects.ts';
+export type Skill = { name: string; level: number };
 
-/** projects: proyek yang memakainya. note: bukti lain jika bukan dari proyek di situs ini. */
-export type Skill = { name: string; projects?: readonly ProjectId[]; note?: string };
-
+/**
+ * Persentasenya disetujui Yoan, dihitung dari jumlah proyek yang memakainya:
+ * 4 proyek 90, 3 proyek 80, 1 sampai 2 proyek 70. Hanya yang mendukung ML/AI Engineer dan Data Engineering.
+ */
 export const SKILLS: readonly { name: string; items: readonly Skill[] }[] = [
   {
     name: 'Machine learning',
     items: [
-      { name: 'scikit-learn', projects: ['vendai', 'ruang-kuliah'] },
-      { name: 'Pandas', projects: ['vendai'] },
-      { name: 'NumPy', projects: ['vendai'] },
-      { name: 'Rekayasa fitur', projects: ['vendai'] },
-      { name: 'Evaluasi model', projects: ['vendai'] },
+      { name: 'Python', level: 90 },
+      { name: 'scikit-learn', level: 70 },
+      { name: 'Pandas', level: 70 },
+      { name: 'NumPy', level: 70 },
     ],
   },
   {
     name: 'AI dan computer vision',
     items: [
-      { name: 'YOLOv8n', projects: ['cctv'] },
-      { name: 'ONNX Runtime', projects: ['cctv'] },
-      { name: 'MediaPipe', projects: ['finger-math', 'fruit-ninja', 'wizard-game'] },
-      { name: 'OpenCV', projects: ['fruit-ninja'] },
-      { name: 'Prompt engineering', note: 'Dicoding Bootcamp Generative AI' },
+      { name: 'MediaPipe', level: 80 },
+      { name: 'YOLOv8n', level: 70 },
+      { name: 'ONNX Runtime', level: 70 },
+      { name: 'OpenCV', level: 70 },
     ],
   },
   {
-    name: 'Data dan backend',
+    name: 'Data engineering',
     items: [
-      { name: 'Hadoop', projects: ['udara-benowo'] },
-      { name: 'Spark', projects: ['udara-benowo'] },
-      { name: 'PostgreSQL', projects: ['vendai'] },
-      { name: 'FastAPI', projects: ['vendai'] },
-      { name: 'Docker', projects: ['cctv', 'udara-benowo'] },
-    ],
-  },
-  {
-    name: 'Bahasa pemrograman',
-    items: [
-      { name: 'Python', projects: ['vendai', 'rag', 'fruit-ninja', 'wizard-game'] },
-      { name: 'SQL', projects: ['vendai'] },
-      { name: 'JavaScript', projects: ['finger-math'] },
-      { name: 'C++', note: 'Latihan sejak Des 2024' },
-    ],
-  },
-  {
-    name: 'Kerja tim',
-    items: [
-      { name: 'Scrum dan Jira', note: 'UNESATECHQUEST, tim 15 orang' },
-      { name: 'Dokumen SRS', note: 'UNESATECHQUEST' },
-      { name: 'GitHub', note: 'Kode semua proyek di situs ini' },
+      { name: 'Docker', level: 70 },
+      { name: 'SQL', level: 70 },
+      { name: 'PostgreSQL', level: 70 },
+      { name: 'Hadoop', level: 70 },
     ],
   },
 ];
