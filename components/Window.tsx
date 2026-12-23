@@ -99,7 +99,7 @@ export function Window({ item, order, isTop, openFrom, onClose, onFocus, onMove,
     <section
       ref={ref}
       id={domId}
-      className={isTop ? 'win top' : 'win'}
+      className={`win${isTop ? ' top' : ''}${id.startsWith('proyek/') ? ' wide' : ''}`}
       style={{ zIndex: order + 1, ...(pos && { left: pos.x, top: pos.y }) }}
       role="dialog"
       aria-labelledby={`${domId}-judul`}

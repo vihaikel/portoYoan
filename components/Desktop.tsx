@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { FOLDERS } from '../content/projects.ts';
+import type { FolderId, ProjectId } from '../content/projects.ts';
 import { parseHash, toHash } from '../lib/address.ts';
 import { nextStep } from '../lib/history.ts';
 import type { Entry } from '../lib/history.ts';
@@ -13,6 +14,9 @@ import type { Point, WindowId, WindowsState } from '../lib/windows.ts';
 import { About } from './About.tsx';
 import { Contact } from './Contact.tsx';
 import { FolderIcon } from './FolderIcon.tsx';
+import { FolderView } from './FolderView.tsx';
+import { Learning } from './Learning.tsx';
+import { ProjectView } from './ProjectView.tsx';
 import { Taskbar } from './Taskbar.tsx';
 import { Window, isPhone, windowDomId } from './Window.tsx';
 
@@ -33,7 +37,9 @@ function writeEntry(entry: Entry, how: 'push' | 'replace') {
 function content(id: WindowId, open: (id: WindowId) => void): ReactNode {
   if (id === 'tentang') return <About onOpen={open} />;
   if (id === 'kontak') return <Contact />;
-  return <p className="dim">Isi jendela ini dibuat di tahap 2.</p>;
+  if (id === 'belajar') return <Learning />;
+  if (id.startsWith('folder/')) return <FolderView id={id.slice('folder/'.length) as FolderId} onOpen={open} />;
+  return <ProjectView id={id.slice('proyek/'.length) as ProjectId} />;
 }
 
 export function Desktop() {
@@ -147,11 +153,16 @@ export function Desktop() {
       setFocusRequest(id ? { open: id } : { closedBy: null });
     };
     const onPopState = () => {
+      // Gambar yang diperbesar ditutup lebih dulu. Dialog yang ditutup mengembalikan fokus ke jendelanya,
+      // dan jika itu terjadi sesudah mundur, jendelanya terangkat lagi.
+      document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
       if (!goingBack.current) return followAddress();
       goingBack.current = false;
       settleHistory();
     };
     const onKey = (e: KeyboardEvent) => {
+      // Esc di gambar yang diperbesar hanya menutup gambarnya.
+      if (document.querySelector('dialog[open]')) return;
       const top = topWindow(current.current);
       if (e.key === 'Escape' && top) close(top);
     };
