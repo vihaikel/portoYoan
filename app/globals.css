@@ -722,6 +722,51 @@ figcaption {
   filter: grayscale(1);
 }
 
+.arena:not([hidden]) {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--line);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.arena video,
+.arena canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Digelapkan supaya buahnya tetap menonjol. */
+.arena video {
+  object-fit: cover;
+  transform: scaleX(-1);
+  filter: grayscale(1) brightness(0.5);
+}
+
+.arena-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.arena-text p {
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  background: var(--win);
+}
+
+.arena-text b {
+  display: block;
+  font: 400 22px/1.3 var(--head), monospace;
+}
+
 .math {
   display: grid;
   grid-template-columns: 1fr 72px;

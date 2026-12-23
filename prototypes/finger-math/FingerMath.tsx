@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { CameraPrivacy, CameraStart, isPreparing } from '../../components/CameraStart.tsx';
 import { CameraView, drawHands } from '../../components/CameraView.tsx';
-import { DownloadProgress, megabytes } from '../../components/DownloadProgress.tsx';
-import { HANDS_BYTES, useHands } from '../../lib/useHands.ts';
+import { useFirstFocus } from '../../lib/useFirstFocus.ts';
+import { useHands } from '../../lib/useHands.ts';
 import { countAllHands } from './fingers.ts';
 import { LEVELS, MAX_TOWER, QUESTIONS_PER_ROUND, roundStats } from './game.ts';
 import type { Level } from './game.ts';
@@ -90,22 +91,14 @@ export function FingerMath() {
     return () => cancelAnimationFrame(request);
   }, [isRunning]);
 
-  // Tombol dan kolom yang tadi difokus hilang saat layarnya berganti.
   const screen = !view ? 'menu' : stage === 'result' ? 'result' : 'game';
-  const shownScreen = useRef(screen);
-  useEffect(() => {
-    if (shownScreen.current === screen) return;
-    shownScreen.current = screen;
-    if (document.activeElement !== document.body && !root.current?.contains(document.activeElement)) return;
-    root.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
-  }, [screen]);
+  useFirstFocus(root, screen);
 
-  const isPreparing = cameraStep === 'asking' || cameraStep === 'downloading' || cameraStep === 'starting';
   const stats = view && roundStats(view);
 
   return (
     <div className="stack" ref={root}>
-      {screen === 'menu' && !isPreparing && (
+      {screen === 'menu' && !isPreparing(camera) && (
         <>
           <div className="choices" role="group" aria-label="Level">
             {LEVEL_NUMBERS.map((number) => (
@@ -118,40 +111,9 @@ export function FingerMath() {
             {`${QUESTIONS_PER_ROUND} soal. `}
             {LEVELS[level].timeLimit ? `Waktunya ${LEVELS[level].timeLimit} detik per soal.` : 'Tanpa batas waktu.'}
           </p>
-          {camera.state.step === 'failed' && <p role="alert">{`${camera.state.message} Anda juga bisa main tanpa kamera.`}</p>}
-          <div className="actions">
-            <button
-              type="button"
-              className="btn btn-main"
-              data-first
-              onClick={(e) => {
-                // Tombol ini hilang setelah ditekan, jadi fokusnya dipindah dulu.
-                e.currentTarget.closest<HTMLElement>('[role="tabpanel"]')?.focus({ preventScroll: true });
-                camera.start();
-              }}
-            >
-              {`Nyalakan kamera (unduh ${megabytes(HANDS_BYTES)} MB)`}
-            </button>
-            <button type="button" className="btn" onClick={() => begin('keyboard')}>
-              Main tanpa kamera
-            </button>
-          </div>
         </>
       )}
-
-      {isPreparing && (
-        <div className="tally">
-          <b role="status">
-            {cameraStep === 'asking' ? 'Menunggu izin kamera...' : cameraStep === 'downloading' ? 'Mengunduh pembaca tangan...' : 'Menyiapkan pembaca tangan...'}
-          </b>
-          {camera.state.step === 'downloading' && <DownloadProgress bytes={camera.state.bytes} total={HANDS_BYTES} />}
-          <div className="actions">
-            <button type="button" className="btn" onClick={leave}>
-              Batal
-            </button>
-          </div>
-        </div>
-      )}
+      {screen === 'menu' && <CameraStart camera={camera} onPlay={() => begin('keyboard')} />}
 
       <div className="math">
         {view && screen === 'game' && (
@@ -251,10 +213,7 @@ export function FingerMath() {
         </>
       )}
 
-      <p className="dim">
-        Kamera baru menyala setelah tombolnya ditekan, dan mati saat tab ini ditutup. Gambarnya diproses di perangkat ini, tidak
-        dikirim atau disimpan.
-      </p>
+      <CameraPrivacy />
     </div>
   );
 }

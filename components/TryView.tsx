@@ -13,6 +13,7 @@ const PROTOTYPES: Partial<Record<ProjectId, () => Promise<ComponentType>>> = {
   'udara-benowo': () => import('../prototypes/udara/Air.tsx').then((m) => m.Air),
   cctv: () => import('../prototypes/cctv/Counter.tsx').then((m) => m.Counter),
   'finger-math': () => import('../prototypes/finger-math/FingerMath.tsx').then((m) => m.FingerMath),
+  'fruit-ninja': () => import('../prototypes/fruit-ninja/FruitNinja.tsx').then((m) => m.FruitNinja),
   rag: () => import('../prototypes/rag/Chunks.tsx').then((m) => m.Chunks),
 };
 

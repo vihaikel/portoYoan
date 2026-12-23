@@ -49,13 +49,14 @@ test('gambar ada, ukurannya sesuai, dan tidak ada yang terlupakan', () => {
 
 test('tab Tampilan hanya untuk proyek bergambar, tab Trial hanya untuk yang sudah punya prototype', () => {
   const tryable = projects.filter(([, p]) => projectTabs(p).includes('trial')).map(([id]) => id);
-  assert.deepEqual(tryable.sort(), ['cctv', 'finger-math', 'rag', 'ruang-kuliah', 'udara-benowo', 'vendai']);
+  assert.deepEqual(tryable.sort(), ['cctv', 'finger-math', 'fruit-ninja', 'rag', 'ruang-kuliah', 'udara-benowo', 'vendai']);
   for (const id of tryable) {
     const { demo } = PROJECTS[id as keyof typeof PROJECTS];
     assert.ok(demo?.hint && demo.origin, id);
   }
   assert.deepEqual(projectTabs(PROJECTS.vendai), ['deskripsi', 'tampilan', 'trial']);
-  assert.deepEqual(projectTabs(PROJECTS['fruit-ninja']), ['deskripsi']);
+  assert.deepEqual(projectTabs(PROJECTS['fruit-ninja']), ['deskripsi', 'trial']);
+  assert.deepEqual(projectTabs(PROJECTS['wizard-game']), ['deskripsi']);
 });
 
 test('linimasa berurutan dan diakhiri yang sedang dipelajari', () => {
