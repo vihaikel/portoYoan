@@ -119,6 +119,13 @@ html[data-pembuka] .boot {
   display: grid;
 }
 
+.boot-background {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .boot-body {
   position: relative;
   display: grid;
@@ -164,6 +171,30 @@ html[data-pembuka] .boot {
 
 .boot-enter.ready {
   color: var(--acc);
+}
+
+/* HP mendatar: petunjuk masuk harus terlihat tanpa menggulir. */
+@media (max-height: 460px) {
+  .boot {
+    padding-block: 12px;
+  }
+
+  .boot-body {
+    gap: 10px;
+  }
+
+  .eyes {
+    width: 180px;
+    margin-bottom: 0;
+  }
+
+  .boot-bar {
+    margin-top: 0;
+  }
+
+  .boot-enter {
+    margin-top: 0;
+  }
 }
 
 /* Desktop dan folder */

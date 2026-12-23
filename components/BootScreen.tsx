@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { PROFILE } from '../content/profile.ts';
 import { FIRST_DELAY, SEGMENTS, isEntryKey, rememberVisit, segmentDelay, statusText } from '../lib/boot.ts';
 import type { Point } from '../lib/windows.ts';
+import { ClusterBackground } from './ClusterBackground.tsx';
 import { Eyes } from './Eyes.tsx';
 
 /** Tujuan fokus setelah masuk: tombol kontak di jendela Tentang, jika Tentang di depan. */
@@ -110,6 +111,7 @@ export function BootScreen() {
         if (ready) setTarget(mouse.current);
       }}
     >
+      {active && <ClusterBackground filled={filled} />}
       <div className="boot-body">
         <Eyes target={target} calm={calm} />
         <p className="boot-name">{PROFILE.name}</p>
