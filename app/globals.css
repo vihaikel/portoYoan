@@ -964,10 +964,10 @@ progress::-moz-progress-bar {
 .air [role='row'],
 .air-hours {
   display: grid;
-  grid-template-columns: 4ch repeat(24, minmax(0, 1fr));
+  grid-template-columns: 32px repeat(8, minmax(0, 1fr));
 }
 
-/* Geser ke samping menjelajahi kisi, geser ke atas tetap menggulir. */
+/* Geser ke samping menjelajahi tabel, geser ke atas tetap menggulir. */
 .air {
   touch-action: pan-y;
   user-select: none;
@@ -980,38 +980,50 @@ progress::-moz-progress-bar {
 }
 
 .air [role='gridcell'] {
-  height: 20px;
-  background-color: var(--win);
+  display: grid;
+  gap: 2px;
+  place-content: center;
+  justify-items: center;
+  height: 48px;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .air [role='gridcell'][aria-selected='true'] {
-  z-index: 1;
-  border: 1px solid var(--desk);
   outline: 2px solid var(--text);
-  outline-offset: 0;
+  outline-offset: -2px;
 }
 
 .air [role='gridcell']:focus-visible {
   outline-color: var(--acc);
 }
 
+.air i,
+.legend i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
 .air-hours {
   margin-top: 6px;
   color: var(--dim);
   font-size: 12px;
-}
-
-.air-hours span {
-  grid-column: span 6;
+  text-align: center;
 }
 
 .air-hours span:first-child {
-  grid-column: 2 / span 6;
+  text-align: left;
+}
+
+/* Cukup untuk keterangan terpanjang di tiap lebar, supaya tabel tidak bergeser saat dijelajahi. */
+.air-answer {
+  min-height: 96px;
 }
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 6px 16px;
   color: var(--dim);
   list-style: none;
@@ -1020,12 +1032,7 @@ progress::-moz-progress-bar {
 .legend li {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.legend i {
-  width: 24px;
-  height: 16px;
+  gap: 8px;
 }
 
 /* Belajar */
@@ -1143,9 +1150,12 @@ progress::-moz-progress-bar {
     padding: 10px 16px 0;
   }
 
-  /* Cukup untuk isi terpanjang, supaya kisi AQI tidak bergeser saat jari masih di atasnya. */
   .answer {
     min-height: 95px;
+  }
+
+  .air-answer {
+    min-height: 142px;
   }
 
   .tabs button {
@@ -1188,10 +1198,6 @@ progress::-moz-progress-bar {
     padding: 8px 12px;
   }
 
-  .air [role='gridcell'] {
-    height: 26px;
-  }
-
   .task {
     position: sticky;
     bottom: 0;
@@ -1212,10 +1218,14 @@ progress::-moz-progress-bar {
   }
 }
 
-/* HP tersempit: keterangan AQI bisa tiga baris. */
+/* HP tersempit: keterangannya bisa satu baris lebih panjang. */
 @media (max-width: 360px) {
   .answer {
     min-height: 116px;
+  }
+
+  .air-answer {
+    min-height: 164px;
   }
 }
 
