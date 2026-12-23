@@ -98,6 +98,74 @@ h2 {
   border-color: var(--sel);
 }
 
+/* Layar pembuka. Hanya tampil jika skrip di <head> memasang data-pembuka. */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: none;
+  place-items: center;
+  padding: 24px 20px;
+  overflow: auto;
+  background: var(--desk);
+  cursor: pointer;
+}
+
+html[data-pembuka] {
+  overflow: hidden;
+}
+
+html[data-pembuka] .boot {
+  display: grid;
+}
+
+.boot-body {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  width: min(520px, 100%);
+}
+
+.eyes {
+  width: min(252px, 62vw);
+  margin-bottom: 14px;
+  shape-rendering: crispEdges;
+}
+
+.boot-name {
+  font: 400 34px/1.1 var(--head), monospace;
+}
+
+.boot-bar {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+  padding: 5px;
+  border: 2px solid var(--line);
+}
+
+.boot-bar i {
+  height: 20px;
+}
+
+.boot-bar .on {
+  background: var(--acc);
+}
+
+.boot-enter {
+  justify-self: start;
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.boot-enter.ready {
+  color: var(--acc);
+}
+
 /* Desktop dan folder */
 .desk {
   position: relative;

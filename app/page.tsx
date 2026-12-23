@@ -1,9 +1,11 @@
+import { BootScreen } from '../components/BootScreen.tsx';
 import { Desktop } from '../components/Desktop.tsx';
 import { PROFILE } from '../content/profile.ts';
 
 export default function Page() {
   return (
     <>
+      <BootScreen />
       <Desktop />
       <noscript>
         <p className="no-script">
