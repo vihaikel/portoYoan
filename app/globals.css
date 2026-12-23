@@ -11,8 +11,10 @@
   --selt: #101011;
   --fall: #55555d;
   --pile: #29292d;
+  --win-w: min(540px, 100vw - 24px);
 }
 
+/* Dasar */
 * {
   box-sizing: border-box;
 }
@@ -24,12 +26,302 @@ body {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
   color: var(--text);
   background: var(--desk);
   font: 400 14px/1.5 var(--body), ui-monospace, monospace;
 }
 
-h1 {
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
   margin: 0;
+  padding: 0;
+}
+
+h1 {
   font: 400 34px/1.1 var(--head), monospace;
+  text-wrap: balance;
+}
+
+h2 {
+  font: 400 20px/1.2 var(--head), monospace;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+/* Tombol */
+.btn {
+  display: inline-block;
+  padding: 7px 14px;
+  border: 2px solid var(--line);
+  background: var(--win);
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: var(--sel);
+  color: var(--selt);
+}
+
+.btn-main {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--on);
+}
+
+.btn-main:hover {
+  border-color: var(--sel);
+}
+
+/* Desktop dan folder */
+.desk {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(var(--dot) 1px, transparent 1.2px) 0 0 / 8px 8px var(--desk);
+}
+
+.icons {
+  position: absolute;
+  left: 20px;
+  top: 24px;
+  display: grid;
+  gap: 18px;
+  width: 132px;
+  list-style: none;
+}
+
+.icons button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  line-height: 1.2;
+}
+
+.icons svg {
+  width: 64px;
+  height: 52px;
+  shape-rendering: crispEdges;
+}
+
+.icons span {
+  padding: 2px 6px;
+  background: var(--desk);
+}
+
+.icons button:hover span,
+.icons button:focus-visible span {
+  background: var(--sel);
+  color: var(--selt);
+}
+
+/* Layar pendek, misalnya HP mendatar: folder menjadi dua kolom supaya semuanya terjangkau. */
+@media (min-width: 721px) and (max-height: 520px) {
+  .icons {
+    left: 6px;
+    top: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 0;
+    width: 180px;
+    font-size: 12px;
+  }
+
+  .icons svg {
+    width: 48px;
+    height: 39px;
+  }
+
+  .icons span {
+    padding: 2px;
+  }
+}
+
+/* Jendela. Posisi awal sama dengan placeWindow() untuk jendela pertama. */
+.win {
+  position: absolute;
+  left: max(12px, min(100% - var(--win-w) - 12px, 190px + (100% - 190px - var(--win-w)) * 0.32));
+  top: 44px;
+  display: flex;
+  flex-direction: column;
+  width: var(--win-w);
+  max-height: calc(100% - 24px);
+  border: 2px solid var(--line);
+  background: var(--win);
+}
+
+.win-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px 5px 12px;
+  border-bottom: 2px solid var(--line);
+  font-family: var(--head), monospace;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.win-bar:active {
+  cursor: grabbing;
+}
+
+.win-bar b {
+  flex: 1;
+  font-weight: 400;
+}
+
+.win-bar button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--line);
+  background: var(--win);
+  color: var(--text);
+  line-height: 1;
+}
+
+.win.top .win-bar {
+  background: var(--sel);
+  color: var(--selt);
+}
+
+.win-bar button:hover {
+  border-color: var(--on);
+  background: var(--sel);
+  color: var(--selt);
+}
+
+.win-body {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  overflow: auto;
+}
+
+.win-body p {
+  max-width: 62ch;
+}
+
+.wire {
+  position: fixed;
+  z-index: 1000;
+  border: 2px solid var(--line);
+  pointer-events: none;
+}
+
+/* Bilah bawah */
+.task {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-top: 2px solid var(--line);
+  background: var(--win);
+}
+
+.task .btn {
+  padding: 6px 14px;
+}
+
+.task .btn-main {
+  margin-left: auto;
+}
+
+/* HP */
+@media (max-width: 720px) {
+  html,
+  body {
+    height: auto;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  .desk {
+    padding: 16px 12px 24px;
+    overflow: visible;
+  }
+
+  .icons {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: auto;
+    margin-bottom: 16px;
+  }
+
+  .win {
+    position: static;
+    display: none;
+    width: 100%;
+    max-height: none;
+  }
+
+  .win.top {
+    display: flex;
+    scroll-margin-top: 12px;
+  }
+
+  .win-bar {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .win-bar button {
+    width: 36px;
+    height: 32px;
+  }
+
+  .win-body {
+    padding: 16px;
+  }
+
+  .task {
+    position: sticky;
+    bottom: 0;
+    z-index: 100;
+  }
+
+  .task .btn {
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+
+  .task-github {
+    display: none;
+  }
 }

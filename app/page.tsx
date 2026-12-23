@@ -1,3 +1,5 @@
+import { Desktop } from '../components/Desktop.tsx';
+
 export default function Page() {
-  return <h1>Yoan Fandi Effendi</h1>;
+  return <Desktop />;
 }
