@@ -34,7 +34,7 @@ export function BootScreen() {
   const [filled, setFilled] = useState(0);
   const [target, setTarget] = useState<Point | null>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const prompt = useRef<HTMLButtonElement>(null);
+  const screen = useRef<HTMLElement>(null);
   const mouse = useRef<Point | null>(null);
   const ready = filled >= SEGMENTS;
 
@@ -62,7 +62,7 @@ export function BootScreen() {
     if (!active) return;
     const behind = [document.getElementById('desk'), document.getElementById('task')];
     behind.forEach((el) => el && (el.inert = true));
-    prompt.current?.focus({ preventScroll: true });
+    screen.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (!isEntryKey(e)) return;
       e.preventDefault();
@@ -97,7 +97,9 @@ export function BootScreen() {
 
   return (
     <section
+      ref={screen}
       className="boot"
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Layar pembuka"
@@ -131,7 +133,7 @@ export function BootScreen() {
           ))}
         </div>
         <p className="dim">{statusText(filled)}</p>
-        <button ref={prompt} type="button" className={ready ? 'boot-enter ready' : 'boot-enter'}>
+        <button type="button" className={ready ? 'boot-enter ready' : 'boot-enter'}>
           Klik atau tekan tombol apa saja untuk masuk
         </button>
       </div>

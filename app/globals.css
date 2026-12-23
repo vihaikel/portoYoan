@@ -111,6 +111,11 @@ h2 {
   cursor: pointer;
 }
 
+/* Seluruh layar ini bisa ditekan, jadi tidak perlu garis fokus sendiri. */
+.boot:focus {
+  outline: none;
+}
+
 html[data-pembuka] {
   overflow: hidden;
 }
@@ -355,8 +360,8 @@ dd {
 }
 
 /* Tetap ada di halaman walau kosong, supaya pembaca layar mendengar saat isinya berubah. */
-[role='status']:empty {
-  margin-top: -14px;
+[role='status']:not(:empty) {
+  margin-top: 14px;
 }
 
 .phone-only {

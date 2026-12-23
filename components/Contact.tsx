@@ -24,21 +24,23 @@ export function Contact() {
         <dt>LinkedIn</dt>
         <dd>{PROFILE.linkedin.replace('https://www.', '')}</dd>
       </dl>
-      <div className="actions">
-        <a className="btn btn-main" href={`mailto:${PROFILE.email}`}>
-          Tulis email
-        </a>
-        <button type="button" className="btn" onClick={copy}>
-          Salin alamat email
-        </button>
-        <a className="btn" href={PROFILE.linkedin} target="_blank" rel="noopener">
-          Buka LinkedIn
-        </a>
-        <a className="btn phone-only" href={PROFILE.github} target="_blank" rel="noopener">
-          Buka GitHub
-        </a>
+      <div>
+        <div className="actions">
+          <a className="btn btn-main" href={`mailto:${PROFILE.email}`}>
+            Tulis email
+          </a>
+          <button type="button" className="btn" onClick={copy}>
+            Salin alamat email
+          </button>
+          <a className="btn" href={PROFILE.linkedin} target="_blank" rel="noopener">
+            Buka LinkedIn
+          </a>
+          <a className="btn phone-only" href={PROFILE.github} target="_blank" rel="noopener">
+            Buka GitHub
+          </a>
+        </div>
+        <p role="status">{message}</p>
       </div>
-      <p role="status">{message}</p>
     </>
   );
 }
