@@ -188,6 +188,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     role: 'Dikerjakan sendiri.',
     tools: 'MediaPipe, JavaScript',
     repo: 'https://github.com/vihaikel/Finger-Math-Comp-Vis',
+    demo: {
+      hint: 'Jawab soal dengan jari di depan kamera, atau diketik.',
+      origin: 'Aturan hitung jari, soal, dan skor asli. Menaranya digambar ulang sebagai kotak 2D, dan suaranya tidak disertakan.',
+    },
     images: [
       {
         file: 'finger-math.webp', width: 1280, height: 800,
