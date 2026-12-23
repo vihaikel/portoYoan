@@ -20,6 +20,54 @@ test('gunung di bawah, langit di atas, bulan utuh di dalam layar', () => {
   }
 });
 
+/** Puncak di garis langit yang menonjol jelas dari lembah di kedua sisinya. */
+function summits(cols: number, rows: number) {
+  const { isSky } = createScene(cols, rows);
+  const top = Array.from({ length: cols }, (_, col) => {
+    let row = 0;
+    while (isSky[row * cols + col]) row++;
+    return row;
+  });
+  const found: { col: number; row: number }[] = [];
+  let peak = 0;
+  let valley = 0;
+  let climbing = true;
+  for (let col = 1; col < cols; col++) {
+    if (climbing) {
+      if (top[col] < top[peak]) peak = col;
+      if (top[col] > top[peak] + rows * 0.04) {
+        found.push({ col: peak, row: top[peak] });
+        climbing = false;
+        valley = col;
+      }
+    } else {
+      if (top[col] > top[valley]) valley = col;
+      if (top[col] < top[valley] - rows * 0.04) {
+        climbing = true;
+        peak = col;
+      }
+    }
+  }
+  return found;
+}
+
+test('tiga gunung di layar lebar, dua di layar HP', () => {
+  for (const [cols, rows] of [...SCREENS, [84, 41], [105, 43], [128, 90]] as const) {
+    assert.equal(summits(cols, rows).length, cols <= 90 ? 2 : 3, `${cols}x${rows}`);
+  }
+});
+
+test('gunung yang lebih jauh lebih rendah dan lebih redup', () => {
+  for (const [cols, rows] of SCREENS) {
+    const { base } = createScene(cols, rows);
+    const byHeight = summits(cols, rows).sort((a, b) => a.row - b.row);
+    // Puncaknya bergerigi, jadi titik tertingginya bisa sedikit bergeser dari batas terang dan gelap.
+    const reach = Math.max(2, Math.round(cols * 0.03));
+    const light = byHeight.map(({ col, row }) => Math.max(...base.slice((row + 2) * cols + col - reach, (row + 2) * cols + col + reach + 1)));
+    for (let i = 1; i < light.length; i++) assert.ok(light[i] < light[i - 1] - 0.1, `${cols}x${rows}: ${light}`);
+  }
+});
+
 test('gambarnya sama setiap kali dibuka', () => {
   assert.deepEqual(createScene(60, 40), createScene(60, 40));
 });
