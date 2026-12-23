@@ -1,0 +1,35 @@
+:root {
+  --desk: #101011;
+  --dot: #1f1f21;
+  --win: #101011;
+  --line: #8c8c94;
+  --text: #cfcfd3;
+  --dim: #9b9ba3;
+  --acc: #a9a1e2;
+  --on: #101011;
+  --sel: #c2c2c8;
+  --selt: #101011;
+  --fall: #55555d;
+  --pile: #29292d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  color: var(--text);
+  background: var(--desk);
+  font: 400 14px/1.5 var(--body), ui-monospace, monospace;
+}
+
+h1 {
+  margin: 0;
+  font: 400 34px/1.1 var(--head), monospace;
+}
