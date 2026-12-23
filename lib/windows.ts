@@ -61,9 +61,14 @@ export function placeWindow(size: Size, area: Size, slot: number): Point {
   const step = slot % 6;
   const x = FOLDERS_WIDTH + (area.w - FOLDERS_WIDTH - size.w) * 0.32 + step * 34;
   const y = 44 + step * 30;
+  return keepInside({ x, y }, size, area);
+}
+
+/** Seluruh jendela di dalam layar. Jika tidak muat, pojok kiri atasnya yang terlihat. */
+export function keepInside(pos: Point, size: Size, area: Size): Point {
   return {
-    x: Math.round(Math.max(MARGIN, Math.min(area.w - size.w - MARGIN, x))),
-    y: Math.round(Math.max(MARGIN, Math.min(area.h - size.h - MARGIN, y))),
+    x: Math.round(Math.max(MARGIN, Math.min(area.w - size.w - MARGIN, pos.x))),
+    y: Math.round(Math.max(MARGIN, Math.min(area.h - size.h - MARGIN, pos.y))),
   };
 }
 

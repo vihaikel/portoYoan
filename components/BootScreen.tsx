@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PROFILE } from '../content/profile.ts';
-import { FIRST_DELAY, SEGMENTS, isEntryKey, rememberVisit, segmentDelay, statusText } from '../lib/boot.ts';
+import { FIRST_DELAY, SEGMENTS, TAKEN_OVER, isEntryKey, rememberVisit, segmentDelay, statusText } from '../lib/boot.ts';
 import type { Point } from '../lib/windows.ts';
 import { ClusterBackground } from './ClusterBackground.tsx';
 import { Eyes } from './Eyes.tsx';
+
+const DOUBLE_CLICK_MS = 400;
 
 /** Tujuan fokus setelah masuk: tombol kontak di jendela Tentang, jika Tentang di depan. */
 function focusHome() {
@@ -25,6 +27,16 @@ function focusHomeAfterRelease() {
   };
   window.addEventListener('keydown', swallow, true);
   window.addEventListener('keyup', release, { capture: true, once: true });
+}
+
+/** Klik kedua dari klik ganda tidak boleh menekan folder atau tombol di balik layar pembuka. */
+function swallowExtraClicks() {
+  const swallow = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener('click', swallow, true);
+  window.setTimeout(() => window.removeEventListener('click', swallow, true), DOUBLE_CLICK_MS);
 }
 
 export function BootScreen() {
@@ -47,7 +59,9 @@ export function BootScreen() {
 
   useLayoutEffect(() => {
     // Skrip di <head> yang memutuskan apakah kunjungan ini memakai layar pembuka.
-    if (!document.documentElement.dataset.pembuka) {
+    const { dataset } = document.documentElement;
+    if (!dataset.pembuka) {
+      rememberVisit();
       setLeft(true);
       return;
     }
@@ -55,6 +69,7 @@ export function BootScreen() {
       setCalm(true);
       setFilled(SEGMENTS);
     }
+    dataset.pembuka = TAKEN_OVER;
     setActive(true);
   }, []);
 
@@ -105,6 +120,7 @@ export function BootScreen() {
       aria-label="Layar pembuka"
       onClick={() => {
         enter();
+        swallowExtraClicks();
         window.setTimeout(focusHome);
       }}
       onPointerMove={(e) => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  INITIAL_WINDOWS, clampDrag, closeWindow, movePosition, openWindow, placeWindow, topWindow, windowTitle,
+  INITIAL_WINDOWS, clampDrag, keepInside, closeWindow, movePosition, openWindow, placeWindow, topWindow, windowTitle,
 } from '../lib/windows.ts';
 
 const area = { w: 1280, h: 700 };
@@ -50,4 +50,11 @@ test('judul jendela', () => {
   assert.equal(windowTitle('proyek/vendai'), 'VendAI');
   assert.equal(windowTitle('folder/computer-vision'), 'Computer Vision');
   assert.equal(windowTitle('kontak'), 'Hubungi saya');
+});
+
+test('jendela tetap utuh di layar setelah ukuran browser berubah', () => {
+  const size = { w: 540, h: 300 };
+  assert.deepEqual(keepInside({ x: 284, y: 44 }, size, { w: 768, h: 974 }), { x: 216, y: 44 });
+  assert.deepEqual(keepInside({ x: 100, y: 500 }, size, { w: 1280, h: 600 }), { x: 100, y: 288 });
+  assert.deepEqual(keepInside({ x: 100, y: 90 }, size, { w: 500, h: 200 }), { x: 12, y: 12 });
 });

@@ -25,13 +25,17 @@ type Props = {
   onClose: (id: WindowId) => void;
   onFocus: (id: WindowId) => void;
   onMove: (id: WindowId, pos: Point) => void;
+  /** Isi jendela berubah ukuran. */
+  onResized: (id: WindowId) => void;
   children: ReactNode;
 };
 
-export function Window({ item, order, isTop, openFrom, onClose, onFocus, onMove, children }: Props) {
+export function Window({ item, order, isTop, openFrom, onClose, onFocus, onMove, onResized, children }: Props) {
   const { id, pos, slot } = item;
   const ref = useRef<HTMLElement>(null);
   const grab = useRef<Point | null>(null);
+  const revealed = useRef(false);
+  const placed = pos !== null;
   const title = windowTitle(id);
   const domId = windowDomId(id);
 
@@ -41,9 +45,14 @@ export function Window({ item, order, isTop, openFrom, onClose, onFocus, onMove,
     onMove(id, placeWindow({ w: el.offsetWidth, h: el.offsetHeight }, areaOf(el), slot));
   }, [id, pos, slot, onMove]);
 
-  useEffect(() => {
+  // Menunggu letaknya ditetapkan, supaya garisnya membesar ke tempat yang benar.
+  useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !openFrom || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || revealed.current || (!placed && !isPhone())) return;
+    if (!openFrom || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      revealed.current = true;
+      return;
+    }
     const to = el.getBoundingClientRect();
     const wire = document.createElement('div');
     wire.className = 'wire';
@@ -52,13 +61,24 @@ export function Window({ item, order, isTop, openFrom, onClose, onFocus, onMove,
       left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
     });
     const hidden = el.animate({ opacity: [0, 0] }, OPEN_MS);
-    wire.animate([box(openFrom), box(to)], OPEN_MS).onfinish = () => wire.remove();
+    wire.animate([box(openFrom), box(to)], OPEN_MS).onfinish = () => {
+      revealed.current = true;
+      wire.remove();
+    };
     return () => {
       hidden.cancel();
       wire.remove();
     };
-    // Hanya sekali, saat jendela pertama kali muncul.
-  }, []);
+    // Hanya sekali, saat jendela pertama kali mendapat tempat.
+  }, [placed]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => onResized(id));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [id, onResized]);
 
   const startDrag = (e: PointerEvent<HTMLElement>) => {
     const el = ref.current;

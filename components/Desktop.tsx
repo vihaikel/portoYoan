@@ -4,8 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { ReactNode } from 'react';
 import { FOLDERS } from '../content/projects.ts';
 import { parseHash, toHash } from '../lib/address.ts';
+import { nextStep } from '../lib/history.ts';
+import type { Entry } from '../lib/history.ts';
 import {
-  INITIAL_WINDOWS, clampDrag, closeWindow, movePosition, openWindow, topWindow,
+  INITIAL_WINDOWS, closeWindow, keepInside, movePosition, openWindow, placeWindow, topWindow,
 } from '../lib/windows.ts';
 import type { Point, WindowId, WindowsState } from '../lib/windows.ts';
 import { About } from './About.tsx';
@@ -17,10 +19,15 @@ import { Window, isPhone, windowDomId } from './Window.tsx';
 /** Yang harus menerima fokus setelah jendela dibuka atau ditutup. */
 type FocusRequest = { open: WindowId } | { closedBy: HTMLElement | null };
 
-function setAddress(id: WindowId | null, how: 'push' | 'replace') {
-  const url = id ? toHash(id) : window.location.pathname + window.location.search;
-  if (how === 'push') window.history.pushState(null, '', url);
-  else window.history.replaceState(null, '', url);
+type HistoryState = { jendela?: Entry } | null;
+
+const readEntry = () => (window.history.state as HistoryState)?.jendela;
+
+function writeEntry(entry: Entry, how: 'push' | 'replace') {
+  const url = entry.top ? toHash(entry.top) : window.location.pathname + window.location.search;
+  const state: HistoryState = { jendela: entry };
+  if (how === 'push') window.history.pushState(state, '', url);
+  else window.history.replaceState(state, '', url);
 }
 
 function content(id: WindowId, open: (id: WindowId) => void): ReactNode {
@@ -36,10 +43,23 @@ export function Desktop() {
   const current = useRef(windows);
   const openers = useRef(new Map<WindowId, HTMLElement>());
   const desk = useRef<HTMLElement>(null);
+  /** Sedang mundur sendiri di riwayat, menunggu popstate. */
+  const goingBack = useRef(false);
 
   const update = useCallback((next: WindowsState) => {
     current.current = next;
     setWindows(next);
+  }, []);
+
+  const settleHistory = useCallback(() => {
+    if (goingBack.current) return;
+    const step = nextStep(readEntry() ?? { top: null }, current.current);
+    if (step.how === 'back') {
+      goingBack.current = true;
+      window.history.back();
+    } else if (step.how !== 'none') {
+      writeEntry(step.entry, step.how);
+    }
   }, []);
 
   const open = useCallback(
@@ -50,34 +70,53 @@ export function Desktop() {
         openers.current.set(id, opener);
         if (isNew) setOrigin({ id, rect: opener.getBoundingClientRect() });
       }
-      if (topWindow(current.current) !== id) setAddress(id, 'push');
       update(openWindow(current.current, id));
+      settleHistory();
       setFocusRequest({ open: id });
     },
-    [update],
+    [settleHistory, update],
   );
 
   const close = useCallback(
     (id: WindowId) => {
       update(closeWindow(current.current, id));
-      setAddress(topWindow(current.current), 'replace');
+      settleHistory();
       setFocusRequest({ closedBy: openers.current.get(id) ?? null });
       openers.current.delete(id);
     },
-    [update],
+    [settleHistory, update],
   );
 
   const raise = useCallback(
     (id: WindowId) => {
       if (topWindow(current.current) === id) return;
       update(openWindow(current.current, id));
-      setAddress(id, 'replace');
+      settleHistory();
     },
-    [update],
+    [settleHistory, update],
   );
 
   const move = useCallback(
     (id: WindowId, pos: Point) => update(movePosition(current.current, id, pos)),
+    [update],
+  );
+
+  /** Merapikan letak satu jendela, atau semuanya jika ukuran browser berubah. */
+  const refit = useCallback(
+    (only?: WindowId) => {
+      const el = desk.current;
+      if (!el || isPhone()) return;
+      const area = { w: el.clientWidth, h: el.clientHeight };
+      let next = current.current;
+      for (const { id, pos, slot } of next.items) {
+        const box = document.getElementById(windowDomId(id));
+        if (!box || (only && only !== id)) continue;
+        const size = { w: box.offsetWidth, h: box.offsetHeight };
+        const fit = pos ? keepInside(pos, size, area) : placeWindow(size, area, slot);
+        if (fit.x !== pos?.x || fit.y !== pos.y) next = movePosition(next, id, fit);
+      }
+      if (next !== current.current) update(next);
+    },
     [update],
   );
 
@@ -98,33 +137,42 @@ export function Desktop() {
   }, [focusRequest]);
 
   useEffect(() => {
+    /** Menampilkan jendela dari alamat yang diketik, ditautkan, atau dituju tombol Kembali. */
     const followAddress = () => {
-      const { hash } = window.location;
-      const address = parseHash(hash);
-      if (!address && hash.length > 1) setAddress('tentang', 'replace');
-      update(openWindow(current.current, address?.id ?? 'tentang'));
+      const before = topWindow(current.current);
+      const known = readEntry();
+      const id = known ? known.top : (parseHash(window.location.hash)?.id ?? 'tentang');
+      update(id ? openWindow(current.current, id) : { ...current.current, items: [] });
+      if (!known) writeEntry({ top: id, under: before }, 'replace');
+      setFocusRequest(id ? { open: id } : { closedBy: null });
+    };
+    const onPopState = () => {
+      if (!goingBack.current) return followAddress();
+      goingBack.current = false;
+      settleHistory();
     };
     const onKey = (e: KeyboardEvent) => {
       const top = topWindow(current.current);
       if (e.key === 'Escape' && top) close(top);
     };
-    const onResize = () => {
-      const el = desk.current;
-      if (!el || isPhone()) return;
-      const area = { w: el.clientWidth, h: el.clientHeight };
-      const { items } = current.current;
-      update({ ...current.current, items: items.map((w) => (w.pos ? { ...w, pos: clampDrag(w.pos, area) } : w)) });
-    };
-    if (window.location.hash) followAddress();
-    window.addEventListener('popstate', followAddress);
+    const onResize = () => refit();
+
+    const address = parseHash(window.location.hash);
+    if (address) update(openWindow(current.current, address.id));
+    // Isi state lain milik Next.js harus ikut, karena Next.js memuat ulang halaman jika state itu hilang.
+    const entry: Entry = { ...readEntry(), top: address?.id ?? 'tentang' };
+    const url = window.location.hash && !address ? toHash('tentang') : window.location.href;
+    window.history.replaceState({ ...window.history.state, jendela: entry }, '', url);
+
+    window.addEventListener('popstate', onPopState);
     window.addEventListener('resize', onResize);
     document.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('popstate', followAddress);
+      window.removeEventListener('popstate', onPopState);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('keydown', onKey);
     };
-  }, [close, update]);
+  }, [close, refit, settleHistory, update]);
 
   // Urutan di halaman tetap, hanya z-index yang berubah. Memindahkan elemen saat ditekan bisa membatalkan klik.
   const stable = [...windows.items].sort((a, b) => a.slot - b.slot);
@@ -152,6 +200,7 @@ export function Desktop() {
             onClose={close}
             onFocus={raise}
             onMove={move}
+            onResized={refit}
           >
             {content(item.id, open)}
           </Window>
