@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { LEARNING } from '../content/learning.ts';
+import { PROJECTS } from '../content/projects.ts';
+import { projectTabs } from '../lib/tabs.ts';
+
+const projects = Object.entries(PROJECTS);
+
+/** Ukuran gambar dari kepala berkas WebP (format VP8). */
+function webpSize(file: string) {
+  const bytes = readFileSync(file);
+  assert.equal(bytes.toString('latin1', 8, 16), 'WEBPVP8 ', file);
+  return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+}
+
+test('setiap proyek punya deskripsi lengkap dan tautan kode', () => {
+  for (const [id, p] of projects) {
+    for (const text of [p.name, p.summary, p.problem, p.result, p.role, p.tools, ...p.steps]) {
+      assert.ok(text.trim(), id);
+    }
+    assert.ok(p.steps.length >= 3, id);
+    assert.match(p.repo, /^https:\/\/github\.com\/vihaikel\/[\w-]+$/, id);
+  }
+});
+
+test('peran sesuai dengan yang dipastikan Yoan', () => {
+  const solo = projects.filter(([, p]) => p.role.startsWith('Dikerjakan sendiri')).map(([id]) => id);
+  assert.deepEqual(solo.sort(), ['cctv', 'finger-math', 'fruit-ninja', 'rag', 'wizard-game']);
+  for (const id of ['vendai', 'ruang-kuliah', 'udara-benowo'] as const) {
+    assert.match(PROJECTS[id].role, /\(kerja tim\)/, id);
+  }
+});
+
+test('catatan jujur wajib tampil', () => {
+  assert.match(PROJECTS.vendai.note ?? '', /sintetis/);
+  assert.match(PROJECTS['ruang-kuliah'].note ?? '', /simulasi/);
+  assert.match(PROJECTS['udara-benowo'].note ?? '', /anggota tim lain/);
+});
+
+test('gambar ada, ukurannya sesuai, dan tidak ada yang terlupakan', () => {
+  const used = projects.flatMap(([, p]) => p.images);
+  for (const image of used) {
+    assert.deepEqual(webpSize(`public/gambar/${image.file}`), { width: image.width, height: image.height });
+    assert.ok(image.caption && image.alt, image.file);
+  }
+  assert.deepEqual(readdirSync('public/gambar').sort(), used.map((i) => i.file).sort());
+});
+
+test('tab Tampilan hanya untuk proyek bergambar', () => {
+  assert.deepEqual(projectTabs(PROJECTS.vendai), ['deskripsi', 'tampilan']);
+  assert.deepEqual(projectTabs(PROJECTS['fruit-ninja']), ['deskripsi']);
+});
+
+test('linimasa berurutan dan diakhiri yang sedang dipelajari', () => {
+  assert.equal(LEARNING.length, 6);
+  assert.equal(LEARNING.at(-1)?.when, 'Sekarang');
+});
