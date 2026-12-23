@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { LEARNING } from '../content/learning.ts';
+import { CERTIFICATES, EXPERIENCES, LEARNING } from '../content/experience.ts';
 import { PROJECTS } from '../content/projects.ts';
+import { SKILLS } from '../content/skills.ts';
 import { projectTabs } from '../lib/tabs.ts';
 
 const projects = Object.entries(PROJECTS);
@@ -62,4 +63,31 @@ test('tab Tampilan hanya untuk proyek bergambar, tab Trial hanya untuk yang suda
 test('linimasa berurutan dan diakhiri yang sedang dipelajari', () => {
   assert.equal(LEARNING.length, 6);
   assert.equal(LEARNING.at(-1)?.when, 'Sekarang');
+});
+
+test('skill yang menyebut proyek memang tercatat di proyek itu, atau di CV', () => {
+  /** Dipakai di VendAI menurut CV, tetapi tidak ada di daftar alat proyeknya. */
+  const fromCv = ['Python', 'SQL', 'Pandas', 'NumPy', 'Rekayasa fitur', 'Evaluasi model'];
+  const names = SKILLS.flatMap((group) => group.items.map((item) => item.name));
+  assert.equal(new Set(names).size, names.length);
+  for (const { name, projects: used = [] } of SKILLS.flatMap((group) => group.items)) {
+    for (const id of used) {
+      assert.ok(PROJECTS[id].tools.includes(name) || (id === 'vendai' && fromCv.includes(name)), `${name} di ${id}`);
+    }
+  }
+});
+
+test('pengalaman dan sertifikat lengkap, dengan tautan bukti yang aman', () => {
+  for (const { title, when, points } of EXPERIENCES) assert.ok(title && when && points.length >= 2, title);
+  assert.equal(CERTIFICATES.length, 3);
+  for (const { name, proof } of CERTIFICATES) {
+    if (proof) assert.match(proof, /^https:\/\/www\.credly\.com\/badges\/[\w-]+$/, name);
+  }
+});
+
+test('data pribadi yang tidak boleh tampil memang tidak ada', () => {
+  for (const file of readdirSync('content')) {
+    const text = readFileSync(`content/${file}`, 'utf8');
+    assert.doesNotMatch(text, /whatsapp|instagram|\bNIM\b|\+62|\b08\d{8,}/i, file);
+  }
 });

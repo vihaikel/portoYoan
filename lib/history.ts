@@ -1,8 +1,11 @@
 import { topWindow } from './windows.ts';
 import type { WindowId, WindowsState } from './windows.ts';
 
-/** Catatan di satu langkah riwayat browser. under: jendela di langkah sebelumnya, kosong jika tidak diketahui. */
-export type Entry = { top: WindowId | null; under?: WindowId | null };
+/**
+ * Catatan di satu langkah riwayat browser. under: jendela di langkah sebelumnya, kosong jika tidak diketahui.
+ * fromRoot: langkah sebelumnya adalah daftar folder di File Explorer yang sama.
+ */
+export type Entry = { top: WindowId | null; under?: WindowId | null; fromRoot?: boolean };
 
 export type Step = { how: 'none' } | { how: 'back' } | { how: 'push' | 'replace'; entry: Entry };
 

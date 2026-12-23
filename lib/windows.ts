@@ -1,7 +1,8 @@
 import { FOLDERS, PROJECTS } from '../content/projects.ts';
-import type { FolderId, ProjectId } from '../content/projects.ts';
+import type { ProjectId } from '../content/projects.ts';
 
-export type WindowId = 'tentang' | 'belajar' | 'kontak' | `folder/${FolderId}` | `proyek/${ProjectId}`;
+/** project adalah File Explorer. Folder yang terbuka di dalamnya dicatat terpisah. */
+export type WindowId = 'tentang' | 'skills' | 'pengalaman' | 'project' | 'kontak' | `proyek/${ProjectId}`;
 
 /** opener: tombol yang ditekan. Safari tidak memindahkan fokus ke tombol yang diklik, jadi harus disebut. */
 export type OpenWindow = (id: WindowId, opener: HTMLElement) => void;
@@ -19,15 +20,16 @@ export const INITIAL_WINDOWS: WindowsState = {
   nextSlot: 1,
 };
 
-const FOLDERS_WIDTH = 190;
+const ICONS_WIDTH = 190;
 const MARGIN = 12;
 const REACHABLE = { w: 80, h: 36 };
 
 const TITLES: ReadonlyMap<WindowId, string> = new Map<WindowId, string>([
   ['tentang', 'Tentang'],
-  ['belajar', 'Belajar'],
+  ['skills', 'Skills'],
+  ['pengalaman', 'Pengalaman'],
+  ['project', 'File Explorer'],
   ['kontak', 'Hubungi saya'],
-  ...FOLDERS.map((f): [WindowId, string] => [`folder/${f.id}`, f.name]),
   ...FOLDERS.flatMap((f) => f.projects.map((p): [WindowId, string] => [`proyek/${p}`, PROJECTS[p].name])),
 ]);
 
@@ -59,10 +61,10 @@ export function movePosition(state: WindowsState, id: WindowId, pos: Point): Win
   return { ...state, items: state.items.map((w) => (w.id === id ? { ...w, pos } : w)) };
 }
 
-/** Bertingkat di kanan kolom folder, dan selalu mulai dari pojok yang terlihat. */
+/** Bertingkat di kanan ikon desktop, dan selalu mulai dari pojok yang terlihat. */
 export function placeWindow(size: Size, area: Size, slot: number): Point {
   const step = slot % 6;
-  const x = FOLDERS_WIDTH + (area.w - FOLDERS_WIDTH - size.w) * 0.32 + step * 34;
+  const x = ICONS_WIDTH + (area.w - ICONS_WIDTH - size.w) * 0.32 + step * 34;
   const y = 44 + step * 30;
   return keepInside({ x, y }, size, area);
 }

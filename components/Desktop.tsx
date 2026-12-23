@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { FOLDERS, PROJECTS } from '../content/projects.ts';
+import { PROJECTS } from '../content/projects.ts';
 import type { FolderId, ProjectId } from '../content/projects.ts';
 import { parseHash, toHash } from '../lib/address.ts';
 import type { Address } from '../lib/address.ts';
@@ -15,11 +15,13 @@ import {
 import type { OpenWindow, Point, WindowId, WindowsState } from '../lib/windows.ts';
 import { About } from './About.tsx';
 import { Contact } from './Contact.tsx';
+import { Experience } from './Experience.tsx';
+import { Explorer } from './Explorer.tsx';
 import { FolderIcon } from './FolderIcon.tsx';
-import { FolderView } from './FolderView.tsx';
-import { Learning } from './Learning.tsx';
 import { ProjectView } from './ProjectView.tsx';
+import { Skills } from './Skills.tsx';
 import { Taskbar } from './Taskbar.tsx';
+import { Wallpaper } from './Wallpaper.tsx';
 import { Window, isPhone, windowDomId } from './Window.tsx';
 
 /** Yang harus menerima fokus setelah jendela dibuka atau ditutup. */
@@ -43,21 +45,15 @@ function tabFrom({ id, tab }: Address): TabId {
   return tab === 'trial' && project && PROJECTS[project].demo ? 'trial' : 'deskripsi';
 }
 
-function writeEntry(entry: Entry, how: 'push' | 'replace', tabs: Tabs) {
+/** Yang terbuka di dalam jendela, supaya ikut tertulis di alamat. */
+type Inside = { tabs: Tabs; folder: FolderId | null };
+
+function writeEntry(entry: Entry, how: 'push' | 'replace', { tabs, folder }: Inside) {
   const tab = entry.top && tabs[entry.top] === 'trial' ? 'trial' : null;
-  const url = entry.top ? toHash(entry.top, tab) : window.location.pathname + window.location.search;
+  const url = entry.top ? toHash(entry.top, { tab, folder }) : window.location.pathname + window.location.search;
   const state: HistoryState = { jendela: entry };
   if (how === 'push') window.history.pushState(state, '', url);
   else window.history.replaceState(state, '', url);
-}
-
-function content(id: WindowId, open: OpenWindow, tabs: Tabs, onTab: (id: WindowId, tab: TabId) => void): ReactNode {
-  if (id === 'tentang') return <About onOpen={open} />;
-  if (id === 'kontak') return <Contact />;
-  if (id === 'belajar') return <Learning />;
-  if (id.startsWith('folder/')) return <FolderView id={id.slice('folder/'.length) as FolderId} onOpen={open} />;
-  const project = projectOf(id);
-  return project && <ProjectView id={project} tab={tabs[id] ?? 'deskripsi'} onTab={(tab) => onTab(id, tab)} />;
 }
 
 export function Desktop() {
@@ -65,8 +61,11 @@ export function Desktop() {
   const [origin, setOrigin] = useState<{ id: WindowId; rect: DOMRect } | null>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [tabs, setTabs] = useState<Tabs>({});
+  const [folder, setFolder] = useState<FolderId | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const current = useRef(windows);
-  const currentTabs = useRef(tabs);
+  const inside = useRef<Inside>({ tabs, folder });
+  const isMenuOpen = useRef(false);
   const openers = useRef(new Map<WindowId, HTMLElement>());
   const desk = useRef<HTMLElement>(null);
   /** Sedang mundur sendiri di riwayat, menunggu popstate. */
@@ -78,9 +77,19 @@ export function Desktop() {
   }, []);
 
   const updateTab = useCallback((id: WindowId, tab: TabId) => {
-    if ((currentTabs.current[id] ?? 'deskripsi') === tab) return;
-    currentTabs.current = { ...currentTabs.current, [id]: tab };
-    setTabs(currentTabs.current);
+    if ((inside.current.tabs[id] ?? 'deskripsi') === tab) return;
+    inside.current = { ...inside.current, tabs: { ...inside.current.tabs, [id]: tab } };
+    setTabs(inside.current.tabs);
+  }, []);
+
+  const updateFolder = useCallback((next: FolderId | null) => {
+    inside.current = { ...inside.current, folder: next };
+    setFolder(next);
+  }, []);
+
+  const showMenu = useCallback((next: boolean) => {
+    isMenuOpen.current = next;
+    setMenuOpen(next);
   }, []);
 
   const settleHistory = useCallback(() => {
@@ -90,7 +99,13 @@ export function Desktop() {
       goingBack.current = true;
       window.history.back();
     } else if (step.how !== 'none') {
-      writeEntry(step.entry, step.how, currentTabs.current);
+      writeEntry(step.entry, step.how, inside.current);
+    } else {
+      // Setelah mundur ke File Explorer, folder di alamatnya bisa berbeda dari yang sedang terbuka.
+      const entry = readEntry();
+      if (entry?.top === 'project' && window.location.hash !== toHash('project', inside.current)) {
+        writeEntry(entry, 'replace', inside.current);
+      }
     }
   }, []);
 
@@ -110,11 +125,12 @@ export function Desktop() {
     (id: WindowId) => {
       update(closeWindow(current.current, id));
       updateTab(id, 'deskripsi');
+      if (id === 'project') updateFolder(null);
       settleHistory();
       setFocusRequest({ closedBy: openers.current.get(id) ?? null });
       openers.current.delete(id);
     },
-    [settleHistory, update],
+    [settleHistory, update, updateFolder, updateTab],
   );
 
   const raise = useCallback(
@@ -126,12 +142,37 @@ export function Desktop() {
     [settleHistory, update],
   );
 
+  const show = useCallback(
+    (id: WindowId) => {
+      raise(id);
+      setFocusRequest({ open: id });
+    },
+    [raise],
+  );
+
+  /** Folder dibuka di jendela yang sama. Tombol Kembali di browser mengembalikan daftar foldernya. */
+  const openFolder = useCallback(
+    (next: FolderId | null) => {
+      if (goingBack.current) return;
+      const entry = readEntry();
+      if (next === null && entry?.top === 'project' && entry.fromRoot) {
+        window.history.back();
+        return;
+      }
+      updateFolder(next);
+      if (next) writeEntry({ top: 'project', under: 'project', fromRoot: true }, 'push', inside.current);
+      else writeEntry({ ...entry, top: 'project' }, 'replace', inside.current);
+      setFocusRequest({ open: 'project' });
+    },
+    [updateFolder],
+  );
+
   /** Tab Trial ikut tertulis di alamat, supaya tautannya bisa disalin dan halamannya bisa dimuat ulang. */
   const chooseTab = useCallback(
     (id: WindowId, tab: TabId) => {
       updateTab(id, tab);
       const entry = readEntry();
-      if (entry?.top === id) writeEntry(entry, 'replace', currentTabs.current);
+      if (entry?.top === id) writeEntry(entry, 'replace', inside.current);
     },
     [updateTab],
   );
@@ -186,10 +227,11 @@ export function Desktop() {
       if (address && address.id === id) {
         const tab = tabFrom(address);
         // Alamat tanpa /trial tidak menutup tab Tampilan yang sedang terbuka.
-        if (tab === 'trial' || currentTabs.current[id] === 'trial') updateTab(id, tab);
+        if (tab === 'trial' || inside.current.tabs[id] === 'trial') updateTab(id, tab);
+        if (id === 'project') updateFolder(address.folder);
       }
       update(id ? openWindow(current.current, id) : { ...current.current, items: [] });
-      if (!known) writeEntry({ top: id, under: before }, 'replace', currentTabs.current);
+      if (!known) writeEntry({ top: id, under: before }, 'replace', inside.current);
       setFocusRequest(id ? { open: id } : { closedBy: null });
     };
     const onPopState = () => {
@@ -210,6 +252,11 @@ export function Desktop() {
       }
       // Esc di gambar yang diperbesar hanya menutup gambarnya.
       if (document.querySelector('dialog[open]')) return;
+      if (e.key === 'Escape' && isMenuOpen.current) {
+        showMenu(false);
+        document.getElementById('start')?.focus();
+        return;
+      }
       const top = topWindow(current.current);
       if (e.key === 'Escape' && top) close(top);
     };
@@ -219,6 +266,7 @@ export function Desktop() {
     if (address) {
       update(openWindow(current.current, address.id));
       updateTab(address.id, tabFrom(address));
+      updateFolder(address.folder);
     }
     // Isi state lain milik Next.js harus ikut, karena Next.js memuat ulang halaman jika state itu hilang.
     const entry: Entry = { ...readEntry(), top: address?.id ?? 'tentang' };
@@ -233,41 +281,55 @@ export function Desktop() {
       window.removeEventListener('resize', onResize);
       document.removeEventListener('keydown', onKey);
     };
-  }, [close, refit, settleHistory, update, updateTab]);
+  }, [close, refit, settleHistory, showMenu, update, updateFolder, updateTab]);
 
   // Urutan di halaman tetap, hanya z-index yang berubah. Memindahkan elemen saat ditekan bisa membatalkan klik.
   const stable = [...windows.items].sort((a, b) => a.slot - b.slot);
 
+  const top = topWindow(windows);
+
+  const content = (id: WindowId): ReactNode => {
+    switch (id) {
+      case 'tentang': return <About onOpen={open} />;
+      case 'skills': return <Skills onOpen={open} />;
+      case 'pengalaman': return <Experience onOpen={open} />;
+      case 'project': return <Explorer folder={folder} onFolder={openFolder} onOpen={open} />;
+      case 'kontak': return <Contact />;
+      default: {
+        const project = projectOf(id);
+        return project && <ProjectView id={project} tab={tabs[id] ?? 'deskripsi'} onTab={(tab) => chooseTab(id, tab)} />;
+      }
+    }
+  };
+
   return (
     <>
       <main id="desk" className="desk" ref={desk}>
-        <ul className="icons" aria-label="Kategori proyek">
-          {FOLDERS.map((f) => (
-            <li key={f.id}>
-              <button type="button" onClick={(e) => open(`folder/${f.id}`, e.currentTarget)}>
-                <FolderIcon pattern={f.icon} />
-                <span>{f.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {/* Prototype yang sedang dicoba tidak perlu berbagi tenaga dengan animasi latar. */}
+        <Wallpaper paused={top !== null && tabs[top] === 'trial'} />
+        <div className="icons">
+          <button type="button" className="icon" onClick={(e) => open('project', e.currentTarget)}>
+            <FolderIcon pattern={[]} />
+            <span>File Explorer</span>
+          </button>
+        </div>
         {stable.map((item) => (
           <Window
             key={item.id}
             item={item}
             order={windows.items.indexOf(item)}
-            isTop={topWindow(windows) === item.id}
+            isTop={top === item.id}
             openFrom={origin?.id === item.id ? origin.rect : null}
             onClose={close}
             onFocus={raise}
             onMove={move}
             onResized={refit}
           >
-            {content(item.id, open, tabs, chooseTab)}
+            {content(item.id)}
           </Window>
         ))}
       </main>
-      <Taskbar onOpen={open} />
+      <Taskbar windows={stable} top={top} menuOpen={menuOpen} onMenu={showMenu} onOpen={open} onShow={show} />
     </>
   );
 }
