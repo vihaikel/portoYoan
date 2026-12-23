@@ -100,6 +100,16 @@ h2 {
   border-color: var(--sel);
 }
 
+/* Hanya untuk pembaca layar. */
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Layar pembuka. Hanya tampil jika skrip di <head> memasang data-pembuka. */
 .boot {
   position: fixed;
@@ -147,8 +157,58 @@ html[data-pembuka] .boot {
   shape-rendering: crispEdges;
 }
 
+.boot-hello {
+  display: grid;
+  gap: 14px;
+}
+
 .boot-name {
   font: 400 34px/1.1 var(--head), monospace;
+}
+
+/* Kalimat proyek yang berganti-ganti. Semuanya menumpuk di satu tempat. */
+.built {
+  display: grid;
+  margin-top: 2px;
+  color: var(--acc);
+  font-size: 16px;
+}
+
+.built > span {
+  position: relative;
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+
+.built > .spare {
+  visibility: hidden;
+}
+
+/* Irisan teks yang bergeser selama kalimatnya berganti. */
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  background: var(--desk);
+  animation: glitch 180ms steps(1) infinite;
+}
+
+.glitch::before {
+  color: var(--text);
+  clip-path: inset(18% 0 58% 0);
+}
+
+.glitch::after {
+  color: var(--line);
+  clip-path: inset(62% 0 14% 0);
+  animation-direction: reverse;
+}
+
+@keyframes glitch {
+  0% { transform: translateX(-6px); }
+  33% { transform: translateX(5px); }
+  66% { transform: translateX(-2px); }
 }
 
 .boot-bar {
@@ -191,8 +251,14 @@ html[data-pembuka] .boot {
     gap: 10px;
   }
 
+  .boot-hello {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 20px;
+  }
+
   .eyes {
-    width: 180px;
+    width: 120px;
     margin-bottom: 0;
   }
 
@@ -349,6 +415,31 @@ dl {
 
 dt {
   color: var(--dim);
+}
+
+/* Tabel status di Tentang */
+.status {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.status th,
+.status td {
+  padding: 7px 12px;
+  border: 2px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.status th {
+  width: 1%;
+  white-space: nowrap;
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.status tr:last-child td {
+  color: var(--acc);
 }
 
 dd {
@@ -1473,6 +1564,11 @@ progress::-moz-progress-bar {
 
   .order {
     grid-template-columns: 1fr;
+  }
+
+  .status th,
+  .status td {
+    padding-inline: 9px;
   }
 
   /* Tautan di dalam teks tetap mudah disentuh, tanpa mengubah jarak barisnya. */
