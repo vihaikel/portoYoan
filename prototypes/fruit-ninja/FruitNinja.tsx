@@ -5,7 +5,7 @@ import type { PointerEvent } from 'react';
 import { CameraPrivacy, CameraStart, isPreparing } from '../../components/CameraStart.tsx';
 import { useFirstFocus } from '../../lib/useFirstFocus.ts';
 import { useHands } from '../../lib/useHands.ts';
-import { confetti, drawScene, halvesOf, movePieces } from './draw.ts';
+import { confetti, drawCamera, drawScene, halvesOf, movePieces } from './draw.ts';
 import type { Piece } from './draw.ts';
 import { FPS, HEIGHT, POINTS_CUT, POINTS_MISSED, POINTS_PER_LEVEL, WIDTH } from './game.ts';
 import { createSession, toArena } from './session.ts';
@@ -27,14 +27,16 @@ function message({ stage, level }: View, mode: Mode): { title: string; detail: s
 export function FruitNinja() {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  /** Gambar kamera yang terakhir dibaca. */
+  const picture = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const session = useRef<ReturnType<typeof createSession> | null>(null);
   const [mode, setMode] = useState<Mode>('pointer');
   const [view, setView] = useState<View | null>(null);
 
-  const camera = useHands(video, ([hand]) => {
-    const screen = video.current;
-    session.current?.point(hand && screen ? toArena(hand[INDEX_TIP], screen.videoWidth, screen.videoHeight) : null);
+  const camera = useHands(video, ([hand], frame) => {
+    session.current?.point(hand ? toArena(hand[INDEX_TIP], frame.width, frame.height) : null);
+    if (picture.current) drawCamera(picture.current, frame);
   }, 1);
   const cameraStep = camera.state.step;
 
@@ -81,7 +83,7 @@ export function FruitNinja() {
       previous = now;
       level = next.level;
       const { fruits, trail } = current.game;
-      drawScene(canvas.current, { fruits, trail, tip: next.seen ? (trail.at(-1) ?? null) : null, pieces, between: current.between() });
+      drawScene(canvas.current, { fruits, trail, tip: current.tip(), pieces, between: current.between() });
       setView((shown) => (shown && isSame(shown, next) ? shown : next));
     });
     return () => cancelAnimationFrame(request);
@@ -134,6 +136,7 @@ export function FruitNinja() {
         onPointerUp={(e) => e.pointerType !== 'mouse' && lift(e)}
       >
         <video ref={video} width={640} height={480} autoPlay muted playsInline aria-label="Kamera Anda" hidden={mode === 'pointer' && view !== null} />
+        {mode === 'camera' && view && <canvas ref={picture} className="picture" aria-hidden="true" />}
         <canvas ref={canvas} aria-hidden="true" />
         <div className="arena-text" role="status">
           {text && (

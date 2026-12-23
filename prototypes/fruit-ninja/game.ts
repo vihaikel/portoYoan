@@ -13,8 +13,8 @@ export const KINDS = 5;
 /** Di versi Python rumusnya max(12, 10 - (level - 1) * 4), jadi selalu 12. */
 const SPAWN_INTERVAL = 12;
 const MAX_TRAIL = 8;
-/** Pembaca tangan kadang melewatkan satu dua gambar saat jari bergerak cepat. */
-const MAX_LOST_STEPS = 5;
+/** Setengah detik. Saat jari berayun cepat, gambarnya kabur dan pembacaannya bisa hilang selama itu. */
+export const MAX_LOST_STEPS = 15;
 
 export type Tip = { x: number; y: number };
 export type Fruit = Tip & { id: number; vx: number; vy: number; kind: number };

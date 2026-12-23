@@ -1,5 +1,6 @@
 import { GRAVITY, HEIGHT, KINDS, RADIUS, WIDTH } from './game.ts';
 import type { Fruit, Tip } from './game.ts';
+import { visibleCamera } from './session.ts';
 
 const CELLS = 14;
 
@@ -49,6 +50,19 @@ export function movePieces(pieces: readonly Piece[], steps: number): Piece[] {
     .filter((p) => p.left > 0);
 }
 
+/**
+ * Menampilkan gambar yang baru dibaca, bukan video langsungnya. Pembacaannya makan waktu, jadi di atas video langsung
+ * kursornya selalu tertinggal di belakang jari.
+ */
+export function drawCamera(canvas: HTMLCanvasElement, frame: ImageBitmap) {
+  const { x, y, width, height } = visibleCamera(frame.width, frame.height);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  canvas.getContext('2d')?.drawImage(frame, x, y, width, height, 0, 0, width, height);
+}
+
 export type Scene = { fruits: readonly Fruit[]; trail: readonly Tip[]; tip: Tip | null; pieces: readonly Piece[]; between: number };
 
 export function drawScene(canvas: HTMLCanvasElement, { fruits, trail, tip, pieces, between }: Scene) {
@@ -88,13 +102,14 @@ export function drawScene(canvas: HTMLCanvasElement, { fruits, trail, tip, piece
   }
 
   // Jejak menebal ke arah telunjuk.
+  const path = tip ? [...trail, tip] : trail;
   for (const [color, extra] of [[dark, 6], [light, 0]] as const) {
     context.strokeStyle = color;
-    for (let i = 1; i < trail.length; i++) {
+    for (let i = 1; i < path.length; i++) {
       context.lineWidth = (2 + i + extra) * scale;
       context.beginPath();
-      context.moveTo(trail[i - 1].x * scale, trail[i - 1].y * scale);
-      context.lineTo(trail[i].x * scale, trail[i].y * scale);
+      context.moveTo(path[i - 1].x * scale, path[i - 1].y * scale);
+      context.lineTo(path[i].x * scale, path[i].y * scale);
       context.stroke();
     }
   }

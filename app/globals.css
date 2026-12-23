@@ -740,10 +740,19 @@ figcaption {
 }
 
 /* Digelapkan supaya buahnya tetap menonjol. */
+.arena video,
+.arena .picture {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.arena .picture {
+  transform: scaleX(-1);
+}
+
 .arena video {
   object-fit: cover;
-  transform: scaleX(-1);
-  filter: grayscale(1) brightness(0.5);
+  transform: scale(calc(-1 / 0.7), calc(1 / 0.7));
+  transform-origin: top;
 }
 
 .arena-text {

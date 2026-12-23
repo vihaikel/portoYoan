@@ -32,7 +32,12 @@ function cameraMessage(error: unknown): string {
  * Menyalakan kamera dan membaca tangan di worker. Kamera mati saat stop dipanggil, saat komponennya ditutup,
  * atau saat prototype berat lain dimulai.
  */
-export function useHands(video: RefObject<HTMLVideoElement | null>, onHands: (hands: Hand[]) => void, maxHands = 2) {
+export function useHands(
+  video: RefObject<HTMLVideoElement | null>,
+  /** frame adalah gambar yang dibaca. Setelah fungsi ini selesai, gambarnya dibuang. */
+  onHands: (hands: Hand[], frame: ImageBitmap) => void,
+  maxHands = 2,
+) {
   const [state, setState] = useState<HandsState>({ step: 'off' });
   const run = useRef<AbortController | null>(null);
   const latest = useRef(onHands);
@@ -117,7 +122,8 @@ export function useHands(video: RefObject<HTMLVideoElement | null>, onHands: (ha
         look();
       } else {
         busy = false;
-        latest.current(data.hands);
+        latest.current(data.hands, data.frame);
+        data.frame.close();
       }
     };
     worker.onerror = () => fail(FAILURES.download);

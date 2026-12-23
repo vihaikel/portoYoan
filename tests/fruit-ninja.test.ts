@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HEIGHT, KINDS, RADIUS, WIDTH, createGame, cuts, throwFruit } from '../prototypes/fruit-ninja/game.ts';
 import type { Fruit } from '../prototypes/fruit-ninja/game.ts';
-import { createSession, toArena } from '../prototypes/fruit-ninja/session.ts';
+import { createSession, toArena, visibleCamera } from '../prototypes/fruit-ninja/session.ts';
 
 const lowest = () => 0;
 const highest = () => 0.999999;
@@ -74,15 +74,27 @@ test('level naik setiap 150 poin, buahnya dibersihkan, dan tidak pernah turun', 
   assert.equal(game.level, 2);
 });
 
-test('tangan yang hilang tidak memotong, dan jejaknya putus setelah enam langkah', () => {
+test('tangan yang hilang sebentar tidak memutus tebasan', () => {
+  const game = createGame(lowest);
+  game.move({ x: 100, y: 300 });
+  game.move({ x: 200, y: 300 });
+  game.fruits.push(fruitAt(400, 300));
+  for (let i = 0; i < 10; i++) {
+    game.move(null);
+    assert.equal(game.step().cut.length, 0);
+    game.fruits[0].y = 300;
+    game.fruits[0].vy = 0;
+  }
+  game.move({ x: 600, y: 300 });
+  assert.equal(game.step().cut.length, 1);
+});
+
+test('jejak putus jika tangannya hilang lebih dari setengah detik', () => {
   const game = createGame(lowest);
   game.move({ x: 300, y: 300 });
-  game.move({ x: 500, y: 300 });
+  for (let i = 0; i < 15; i++) game.move(null);
+  assert.equal(game.trail.length, 1);
   game.move(null);
-  game.fruits.push(fruitAt(400, 300));
-  assert.equal(game.step().cut.length, 0);
-  assert.equal(game.trail.length, 2);
-  for (let i = 0; i < 5; i++) game.move(null);
   assert.equal(game.trail.length, 0);
 });
 
@@ -180,10 +192,35 @@ test('mengangkat jari dari layar langsung memutus jejak', () => {
   assert.ok(session.game.trail.every((tip) => tip.x === 700));
 });
 
-test('ujung telunjuk dipetakan seperti cermin dan mengikuti bagian video yang terlihat', () => {
-  assert.deepEqual(toArena({ x: 0.25, y: 0.5 }, 640, 480), { x: 600, y: 300 });
-  // Video tegak dari HP: lebarnya pas, atas dan bawahnya terpotong.
-  const tall = toArena({ x: 0.5, y: 0.5 }, 480, 640);
-  assert.deepEqual([Math.round(tall.x), Math.round(tall.y)], [400, 300]);
-  assert.ok(toArena({ x: 0.5, y: 0.1 }, 480, 640).y < 0);
+test('pembacaan yang hilang sebentar tidak dianggap telunjuk hilang', () => {
+  const session = createSession('camera', lowest);
+  session.point({ x: 790, y: 10 });
+  let now = run(session, 0, 200);
+  session.point(null);
+  now = run(session, now, 400);
+  assert.equal(session.view().seen, true);
+  run(session, now, 300);
+  assert.equal(session.view().seen, false);
+});
+
+test('kursor memakai posisi terbaru tanpa menunggu langkah berikutnya', () => {
+  const session = createSession('pointer', lowest);
+  session.point({ x: 123, y: 45 });
+  assert.deepEqual(session.tip(), { x: 123, y: 45 });
+});
+
+test('arena memakai bagian atas dan tengah kamera, supaya telapaknya tetap terlihat', () => {
+  assert.deepEqual(visibleCamera(640, 480), { x: 96, y: 0, width: 448, height: 336 });
+  // Video tegak dari HP: bagian 4:3 di tengahnya dulu, lalu dipotong sama.
+  assert.deepEqual(visibleCamera(480, 640), { x: 72, y: 140, width: 336, height: 252 });
+});
+
+test('ujung telunjuk dipetakan seperti cermin ke bagian kamera yang terlihat', () => {
+  const rounded = (x: number, y: number) => {
+    const tip = toArena({ x, y }, 640, 480);
+    return [Math.round(tip.x), Math.round(tip.y)];
+  };
+  assert.deepEqual(rounded(0.5, 0.35), [400, 300]);
+  assert.deepEqual(rounded(0.15, 0), [800, 0]);
+  assert.deepEqual(rounded(0.85, 0.7), [0, 600]);
 });

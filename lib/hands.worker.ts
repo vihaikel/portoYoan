@@ -6,14 +6,15 @@ export type HandsReply =
   | { type: 'progress'; bytes: number }
   | { type: 'starting' }
   | { type: 'ready' }
-  | { type: 'hands'; hands: Hand[] }
+  /** Gambarnya dikembalikan supaya bisa ditampilkan bersama titik tangannya. */
+  | { type: 'hands'; hands: Hand[]; frame: ImageBitmap }
   | { type: 'failed'; failure: 'download' | 'model' };
 
 /** Pesan pertama untuk memulai, selanjutnya satu gambar kamera per pesan. */
 export type HandsRequest = { maxHands: number } | { frame: ImageBitmap; time: number };
 
 const scope = self as unknown as {
-  postMessage(reply: HandsReply): void;
+  postMessage(reply: HandsReply, transfer?: Transferable[]): void;
   onmessage: ((event: MessageEvent<HandsRequest>) => void) | null;
   fetch: typeof fetch;
 };
@@ -60,9 +61,10 @@ scope.onmessage = async ({ data }) => {
       detector.detectForVideo(new ImageData(640, 480), 0);
       scope.postMessage({ type: 'ready' });
     } else if (detector) {
-      const { landmarks } = detector.detectForVideo(data.frame, data.time);
-      data.frame.close();
-      scope.postMessage({ type: 'hands', hands: landmarks.map((hand) => hand.map(({ x, y, z }) => ({ x, y, z }))) });
+      const { frame, time } = data;
+      const { landmarks } = detector.detectForVideo(frame, time);
+      const hands = landmarks.map((hand) => hand.map(({ x, y, z }) => ({ x, y, z })));
+      scope.postMessage({ type: 'hands', hands, frame }, [frame]);
     }
   } catch (error) {
     const isDownload = error instanceof Error && error.message === 'download';
