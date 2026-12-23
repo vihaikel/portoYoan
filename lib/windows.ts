@@ -2,6 +2,9 @@ import { FOLDERS, PROJECTS } from '../content/projects.ts';
 import type { FolderId, ProjectId } from '../content/projects.ts';
 
 export type WindowId = 'tentang' | 'belajar' | 'kontak' | `folder/${FolderId}` | `proyek/${ProjectId}`;
+
+/** opener: tombol yang ditekan. Safari tidak memindahkan fokus ke tombol yang diklik, jadi harus disebut. */
+export type OpenWindow = (id: WindowId, opener: HTMLElement) => void;
 export type Point = { x: number; y: number };
 export type Size = { w: number; h: number };
 

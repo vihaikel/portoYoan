@@ -9,24 +9,11 @@ import { Eyes } from './Eyes.tsx';
 
 const DOUBLE_CLICK_MS = 400;
 
-/** Tujuan fokus setelah masuk: tombol kontak di jendela Tentang, jika Tentang di depan. */
+/** Tujuan fokus setelah masuk: tombol kontak di jendela Tentang, atau jendela lain yang sedang di depan. */
 function focusHome() {
-  document.querySelector<HTMLElement>('#jendela-tentang.top .btn-main')?.focus({ preventScroll: true });
-}
-
-/** Selama tombol masuk masih ditahan, ulangannya tidak boleh sampai ke desktop. */
-function focusHomeAfterRelease() {
-  const swallow = (e: KeyboardEvent) => {
-    if (!e.repeat) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  const release = () => {
-    window.removeEventListener('keydown', swallow, true);
-    focusHome();
-  };
-  window.addEventListener('keydown', swallow, true);
-  window.addEventListener('keyup', release, { capture: true, once: true });
+  const top = document.querySelector<HTMLElement>('.win.top');
+  const target = top?.id === 'jendela-tentang' ? top.querySelector<HTMLElement>('.btn-main') : top;
+  target?.focus({ preventScroll: true });
 }
 
 /** Klik kedua dari klik ganda tidak boleh menekan folder atau tombol di balik layar pembuka. */
@@ -83,7 +70,8 @@ export function BootScreen() {
       e.preventDefault();
       e.stopPropagation();
       enter();
-      focusHomeAfterRelease();
+      // Menunggu tombolnya dilepas, supaya lepasnya Spasi tidak menekan tombol yang baru difokus.
+      window.addEventListener('keyup', focusHome, { capture: true, once: true });
     };
     window.addEventListener('keydown', onKey, true);
     return () => {

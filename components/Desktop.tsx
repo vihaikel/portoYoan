@@ -10,7 +10,7 @@ import type { Entry } from '../lib/history.ts';
 import {
   INITIAL_WINDOWS, closeWindow, keepInside, movePosition, openWindow, placeWindow, topWindow,
 } from '../lib/windows.ts';
-import type { Point, WindowId, WindowsState } from '../lib/windows.ts';
+import type { OpenWindow, Point, WindowId, WindowsState } from '../lib/windows.ts';
 import { About } from './About.tsx';
 import { Contact } from './Contact.tsx';
 import { FolderIcon } from './FolderIcon.tsx';
@@ -23,6 +23,9 @@ import { Window, isPhone, windowDomId } from './Window.tsx';
 /** Yang harus menerima fokus setelah jendela dibuka atau ditutup. */
 type FocusRequest = { open: WindowId } | { closedBy: HTMLElement | null };
 
+/** Selector elemen yang ditekan oleh tombol keyboard ini. */
+const PRESSED_BY: Record<string, string> = { Enter: 'a, button', ' ': 'button' };
+
 type HistoryState = { jendela?: Entry } | null;
 
 const readEntry = () => (window.history.state as HistoryState)?.jendela;
@@ -34,7 +37,7 @@ function writeEntry(entry: Entry, how: 'push' | 'replace') {
   else window.history.replaceState(state, '', url);
 }
 
-function content(id: WindowId, open: (id: WindowId) => void): ReactNode {
+function content(id: WindowId, open: OpenWindow): ReactNode {
   if (id === 'tentang') return <About onOpen={open} />;
   if (id === 'kontak') return <Contact />;
   if (id === 'belajar') return <Learning />;
@@ -69,13 +72,10 @@ export function Desktop() {
   }, []);
 
   const open = useCallback(
-    (id: WindowId) => {
+    (id: WindowId, opener: HTMLElement) => {
       const isNew = !current.current.items.some((w) => w.id === id);
-      const opener = document.activeElement;
-      if (opener instanceof HTMLElement && opener !== document.body) {
-        openers.current.set(id, opener);
-        if (isNew) setOrigin({ id, rect: opener.getBoundingClientRect() });
-      }
+      openers.current.set(id, opener);
+      if (isNew) setOrigin({ id, rect: opener.getBoundingClientRect() });
       update(openWindow(current.current, id));
       settleHistory();
       setFocusRequest({ open: id });
@@ -161,6 +161,13 @@ export function Desktop() {
       settleHistory();
     };
     const onKey = (e: KeyboardEvent) => {
+      // Tombol yang ditahan hanya dihitung sekali. Tanpa ini, Esc menutup semua jendela,
+      // dan Enter di tombol x langsung membuka jendelanya lagi.
+      if (e.repeat) {
+        const pressed = PRESSED_BY[e.key];
+        if (pressed && (e.target as Element).closest(pressed)) e.preventDefault();
+        return;
+      }
       // Esc di gambar yang diperbesar hanya menutup gambarnya.
       if (document.querySelector('dialog[open]')) return;
       const top = topWindow(current.current);
@@ -194,7 +201,7 @@ export function Desktop() {
         <ul className="icons" aria-label="Kategori proyek">
           {FOLDERS.map((f) => (
             <li key={f.id}>
-              <button type="button" onClick={() => open(`folder/${f.id}`)}>
+              <button type="button" onClick={(e) => open(`folder/${f.id}`, e.currentTarget)}>
                 <FolderIcon pattern={f.icon} />
                 <span>{f.name}</span>
               </button>
