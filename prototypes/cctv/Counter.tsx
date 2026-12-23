@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { DownloadProgress, megabytes } from '../../components/DownloadProgress.tsx';
+import { takeTurn } from '../../lib/heavy.ts';
 import { CLASSES, MAX_THRESHOLD, MIN_THRESHOLD, MODEL_BYTES, RUNTIME_BYTES, countByClass } from './detect.ts';
 import type { ClassId } from './detect.ts';
 import type { Failure, Reply } from './worker.ts';
@@ -20,8 +22,6 @@ type Phase =
   | { step: 'failed'; failure: Failure };
 type Found = Extract<Reply, { type: 'found' }>;
 
-const megabytes = (bytes: number) =>
-  (bytes / 1e6).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const decimals = (value: number) =>
   value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nameOf = (id: ClassId) => CLASSES.find((c) => c.id === id)?.name;
@@ -73,6 +73,12 @@ export function Counter() {
     };
     started.onerror = () => fail('download');
     worker.current = started;
+    takeTurn(() => {
+      if (worker.current !== started) return;
+      stop();
+      setFound(null);
+      setPhase({ step: 'idle' });
+    });
     setPhase({ step: 'downloading', bytes: 0 });
     started.postMessage(current.current);
   }
@@ -158,12 +164,7 @@ export function Counter() {
       )}
       <div className="tally">
         <b role="status">{status}</b>
-        {phase.step === 'downloading' && (
-          <div>
-            <p className="dim">{`${megabytes(phase.bytes)} dari ${megabytes(DOWNLOAD_BYTES)} MB`}</p>
-            <progress aria-label="Unduhan model" value={phase.bytes} max={DOWNLOAD_BYTES} />
-          </div>
-        )}
+        {phase.step === 'downloading' && <DownloadProgress bytes={phase.bytes} total={DOWNLOAD_BYTES} />}
         {found && (
           <div className="choices" role="group" aria-label="Tampilkan jenis">
             <button type="button" className="btn" aria-pressed={only === null} onClick={() => setOnly(null)}>

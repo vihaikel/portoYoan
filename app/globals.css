@@ -692,6 +692,152 @@ figcaption {
   color: var(--selt);
 }
 
+.stack {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+/* Kamera ditampilkan seperti cermin, tanpa warna supaya menyatu dengan jendelanya. */
+.camera:not([hidden]) {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--line);
+  overflow: hidden;
+  transform: scaleX(-1);
+}
+
+.camera video,
+.camera canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera video {
+  filter: grayscale(1);
+}
+
+.math {
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  gap: 14px 18px;
+}
+
+.math > * {
+  grid-column: 1;
+}
+
+.math > .tower {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+}
+
+.standing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.question {
+  font: 400 34px/1.2 var(--head), monospace;
+}
+
+.typed {
+  display: grid;
+  grid-template-columns: 8ch auto;
+  justify-content: start;
+  gap: 4px 8px;
+}
+
+.typed label {
+  grid-column: 1 / -1;
+}
+
+.typed input {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--win);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Sepuluh kotak, bertambah dari bawah. */
+.tower {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  height: 200px;
+  border-bottom: 2px solid var(--line);
+}
+
+.tower i {
+  height: 18px;
+  margin: 0 12px;
+  background: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tower i {
+    animation: drop 0.4s steps(6);
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-120px);
+  }
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.reading b {
+  min-width: 10ch;
+}
+
+.hold {
+  display: flex;
+  gap: 2px;
+}
+
+.hold i {
+  width: 10px;
+  height: 14px;
+  border: 1px solid var(--line);
+}
+
+.hold .on {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.verdict {
+  min-height: 1.6em;
+}
+
+.answers {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.answers li {
+  display: flex;
+  gap: 2ch;
+}
+
 .photo {
   position: relative;
   border: 2px solid var(--line);

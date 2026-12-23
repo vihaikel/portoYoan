@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm';
+import { createDownloader } from '../../lib/download.ts';
 import { INPUT_SIZE, decode, fitSize, letterbox } from './detect.ts';
 import type { Detection } from './detect.ts';
 
@@ -28,22 +29,8 @@ const during = <T>(failure: Failure, work: Promise<T>): Promise<T> =>
     throw new Failed(failure, cause);
   });
 
-let bytes = 0;
-
-async function download(url: string | URL): Promise<ArrayBuffer> {
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`${url}: ${response.status}`);
-  const counter = new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      bytes += chunk.byteLength;
-      scope.postMessage({ type: 'progress', bytes });
-      controller.enqueue(chunk);
-    },
-  });
-  return new Response(response.body.pipeThrough(counter)).arrayBuffer();
-}
-
 async function start(): Promise<ort.InferenceSession> {
+  const download = createDownloader((bytes) => scope.postMessage({ type: 'progress', bytes }));
   const [runtime, model] = await during(
     'download',
     Promise.all([
