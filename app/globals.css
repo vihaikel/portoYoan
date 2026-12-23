@@ -1350,6 +1350,15 @@ progress::-moz-progress-bar {
   border-top: 2px solid var(--line);
 }
 
+/* Halaman 404 */
+.lost {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  width: min(540px, 100vw - 40px);
+  margin: auto;
+}
+
 /* HP */
 @media (max-width: 720px) {
   html,
@@ -1464,6 +1473,12 @@ progress::-moz-progress-bar {
 
   .order {
     grid-template-columns: 1fr;
+  }
+
+  /* Tautan di dalam teks tetap mudah disentuh, tanpa mengubah jarak barisnya. */
+  .link,
+  .win-body a:not([class]) {
+    padding-block: 5px;
   }
 
   /* Di bawah 16px, Safari di iPhone memperbesar halaman saat kolomnya ditekan. */
