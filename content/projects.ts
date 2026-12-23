@@ -18,6 +18,13 @@ export type Project = {
   note?: string;
   repo: string;
   images: readonly ProjectImage[];
+  /** Hanya untuk proyek yang prototype-nya sudah ada. */
+  demo?: {
+    /** Apa yang bisa dicoba, untuk daftar isi folder. */
+    hint: string;
+    /** Asal prototype: apa yang asli dan apa yang tidak. */
+    origin: string;
+  };
 };
 
 export type Folder = {
@@ -70,6 +77,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     tools: 'scikit-learn, FastAPI, PostgreSQL, React',
     note: 'Tipe vendor, kategori, harga, jumlah minimum, dan kapasitas adalah data sintetis.',
     repo: 'https://github.com/vihaikel/Capstone-Project---VendAI',
+    demo: {
+      hint: 'Isi pesanan, lihat lima vendor teratas.',
+      origin: 'Aturan peringkat asli. Skor risiko sudah dihitung sebelumnya oleh model, dan yang berjalan di browser Anda adalah pemeringkatannya.',
+    },
     images: [
       {
         file: 'vendai-formulir.webp', width: 1400, height: 794,
@@ -107,6 +118,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     tools: 'scikit-learn, ESP32, MQTT',
     note: 'Perangkat IoT diuji lewat simulasi.',
     repo: 'https://github.com/vihaikel/uas-literasi-digital-kel5',
+    demo: {
+      hint: 'Geser CO2, kelembapan, dan suhu.',
+      origin: 'Model asli, dengan aturan pengaman yang sama seperti di perangkatnya. Dihitung langsung di browser Anda.',
+    },
     images: [
       {
         file: 'ruang-kuliah.webp', width: 1080, height: 1015,
@@ -150,6 +165,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     tools: 'Python',
     note: 'Sedang dikerjakan. Pencarian dan jawaban belum tersedia.',
     repo: 'https://github.com/vihaikel/RAG-based-AI-for-document-FAQ',
+    demo: {
+      hint: 'Pilih halaman, lihat hasil potongannya.',
+      origin: 'Hasil asli dari tahap sekarang: pemotongan dokumen. Tanya jawab belum tersedia.',
+    },
     images: [],
   },
   'finger-math': {
@@ -217,6 +236,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     tools: 'Hadoop, Spark, Docker',
     note: 'Model dikerjakan anggota tim lain.',
     repo: 'https://github.com/vihaikel/uas-bigdata-kel10-kualitas-udara',
+    demo: {
+      hint: 'Jelajahi AQI per bulan dan jam.',
+      origin: 'Data asli dengan tampilan baru. Ini rata-rata pengukuran, bukan prediksi, karena modelnya dikerjakan anggota tim lain.',
+    },
     images: [
       {
         file: 'udara-jam.webp', width: 1400, height: 700,

@@ -1,9 +1,12 @@
 import type { Project } from '../content/projects.ts';
 
-export type TabId = 'deskripsi' | 'tampilan';
+export type TabId = 'deskripsi' | 'tampilan' | 'trial';
 
 export function projectTabs(project: Project): readonly TabId[] {
-  return project.images.length > 0 ? ['deskripsi', 'tampilan'] : ['deskripsi'];
+  const tabs: TabId[] = ['deskripsi'];
+  if (project.images.length > 0) tabs.push('tampilan');
+  if (project.demo) tabs.push('trial');
+  return tabs;
 }
 
 /** Tab tujuan untuk tombol keyboard, atau null jika tombolnya bukan untuk tab. */

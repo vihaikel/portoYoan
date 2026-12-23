@@ -1,16 +1,17 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { PROJECTS } from '../content/projects.ts';
 import type { Project, ProjectId } from '../content/projects.ts';
 import { projectTabs, tabAfterKey } from '../lib/tabs.ts';
 import type { TabId } from '../lib/tabs.ts';
 import { Screenshots } from './Screenshots.tsx';
+import { TryView } from './TryView.tsx';
 
-const TAB_NAMES: Record<TabId, string> = { deskripsi: 'Deskripsi', tampilan: 'Tampilan' };
+const TAB_NAMES: Record<TabId, string> = { deskripsi: 'Deskripsi', tampilan: 'Tampilan', trial: 'Trial' };
 
-function Description({ project }: { project: Project }) {
+function Description({ project, onTry }: { project: Project; onTry?: () => void }) {
   return (
     <>
       <dl className="facts">
@@ -38,6 +39,11 @@ function Description({ project }: { project: Project }) {
         )}
       </dl>
       <div className="actions">
+        {onTry && (
+          <button type="button" className="btn" onClick={onTry}>
+            Trial prototype
+          </button>
+        )}
         <a className="btn" href={project.repo} target="_blank" rel="noopener">
           Buka kode di GitHub
         </a>
@@ -46,10 +52,11 @@ function Description({ project }: { project: Project }) {
   );
 }
 
-export function ProjectView({ id }: { id: ProjectId }) {
+type Props = { id: ProjectId; tab: TabId; onTab: (tab: TabId) => void };
+
+export function ProjectView({ id, tab: current, onTab }: Props) {
   const project = PROJECTS[id];
   const tabs = projectTabs(project);
-  const [current, setCurrent] = useState<TabId>('deskripsi');
   const list = useRef<HTMLDivElement>(null);
   const tabDomId = (tab: TabId) => `tab-${id}-${tab}`;
   const panelDomId = `isi-${id}`;
@@ -57,15 +64,18 @@ export function ProjectView({ id }: { id: ProjectId }) {
   if (tabs.length === 1) return <Description project={project} />;
 
   const show = (tab: TabId) => {
-    setCurrent(tab);
+    onTab(tab);
     list.current?.closest('.win-body')?.scrollTo(0, 0);
+  };
+  const showAndFocus = (tab: TabId) => {
+    show(tab);
+    document.getElementById(tabDomId(tab))?.focus();
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const next = tabAfterKey(tabs, current, e.key);
     if (!next) return;
     e.preventDefault();
-    show(next);
-    document.getElementById(tabDomId(next))?.focus();
+    showAndFocus(next);
   };
 
   return (
@@ -86,8 +96,12 @@ export function ProjectView({ id }: { id: ProjectId }) {
           </button>
         ))}
       </div>
-      <div id={panelDomId} className="panel" role="tabpanel" aria-labelledby={tabDomId(current)}>
-        {current === 'deskripsi' ? <Description project={project} /> : <Screenshots images={project.images} />}
+      <div id={panelDomId} className="panel" role="tabpanel" aria-labelledby={tabDomId(current)} tabIndex={-1}>
+        {current === 'deskripsi' && (
+          <Description project={project} onTry={project.demo && (() => showAndFocus('trial'))} />
+        )}
+        {current === 'tampilan' && <Screenshots images={project.images} />}
+        {current === 'trial' && <TryView id={id} />}
       </div>
     </>
   );
