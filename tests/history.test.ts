@@ -27,7 +27,7 @@ function browser() {
     open: (id: WindowId) => settle(openWindow(state, id)),
     close: (id: WindowId) => settle(closeWindow(state, id)),
     /** Folder dibuka di dalam File Explorer: satu langkah baru untuk jendela yang sama. */
-    enterFolder: () => entries.splice(++at, Infinity, { top: 'project', under: 'project', fromRoot: true }),
+    enterFolder: () => entries.splice(++at, Infinity, { top: 'project', under: 'project', from: 'home' }),
     trail: () => entries.slice(0, at + 1).map((e) => e.top),
   };
 }

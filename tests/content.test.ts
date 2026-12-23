@@ -65,16 +65,13 @@ test('linimasa berurutan dan diakhiri yang sedang dipelajari', () => {
   assert.equal(LEARNING.at(-1)?.when, 'Sekarang');
 });
 
-test('skill yang menyebut proyek memang tercatat di proyek itu, atau di CV', () => {
-  /** Dipakai di VendAI menurut CV, tetapi tidak ada di daftar alat proyeknya. */
-  const fromCv = ['Python', 'SQL', 'Pandas', 'NumPy', 'Rekayasa fitur', 'Evaluasi model'];
-  const names = SKILLS.flatMap((group) => group.items.map((item) => item.name));
-  assert.equal(new Set(names).size, names.length);
-  for (const { name, projects: used = [] } of SKILLS.flatMap((group) => group.items)) {
-    for (const id of used) {
-      assert.ok(PROJECTS[id].tools.includes(name) || (id === 'vendai' && fromCv.includes(name)), `${name} di ${id}`);
-    }
-  }
+test('skill hanya yang teknikal, dengan persentase puluhan supaya pas dengan barnya', () => {
+  const items = SKILLS.flatMap((group) => group.items);
+  assert.equal(items.length, 12);
+  assert.equal(new Set(items.map((item) => item.name)).size, 12);
+  for (const { name, level } of items) assert.ok(level >= 70 && level <= 90 && level % 10 === 0, name);
+  assert.equal(items.find((item) => item.name === 'Python')?.level, 90);
+  assert.equal(items.find((item) => item.name === 'MediaPipe')?.level, 80);
 });
 
 test('pengalaman dan sertifikat lengkap, dengan tautan bukti yang aman', () => {
