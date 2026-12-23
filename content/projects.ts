@@ -143,6 +143,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     role: 'Dikerjakan sendiri.',
     tools: 'YOLOv8n, ONNX Runtime, Streamlit, Docker',
     repo: 'https://github.com/vihaikel/CCTV-Object-Detection-using-YOLOv8n',
+    demo: {
+      hint: 'Hitung kendaraan di gambar contoh atau gambar Anda.',
+      origin: 'Model yang sama dengan aplikasinya, dijalankan di browser Anda. Video dan siaran langsung tidak disertakan karena terlalu berat untuk browser.',
+    },
     images: [
       {
         file: 'cctv.webp', width: 1400, height: 1096,
