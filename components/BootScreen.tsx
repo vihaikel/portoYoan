@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PROFILE } from '../content/profile.ts';
-import { FIRST_DELAY, SEGMENTS, TAKEN_OVER, isEntryKey, rememberVisit, segmentDelay, statusText } from '../lib/boot.ts';
+import { FIRST_DELAY, SEGMENTS, TAKEN_OVER, isEntryKey, segmentDelay, statusText } from '../lib/boot.ts';
 import type { Point } from '../lib/windows.ts';
+import { Built } from './Built.tsx';
 import { ClusterBackground } from './ClusterBackground.tsx';
 import { Eyes } from './Eyes.tsx';
 
@@ -39,16 +40,14 @@ export function BootScreen() {
 
   const enter = useCallback(() => {
     delete document.documentElement.dataset.pembuka;
-    rememberVisit();
     setActive(false);
     setLeft(true);
   }, []);
 
   useLayoutEffect(() => {
-    // Skrip di <head> yang memutuskan apakah kunjungan ini memakai layar pembuka.
+    // Pengunjung sudah masuk lewat skrip di <head> sebelum komponen ini siap.
     const { dataset } = document.documentElement;
     if (!dataset.pembuka) {
-      rememberVisit();
       setLeft(true);
       return;
     }
@@ -119,9 +118,15 @@ export function BootScreen() {
     >
       {active && <ClusterBackground filled={filled} />}
       <div className="boot-body">
-        <Eyes target={target} calm={calm} />
-        <p className="boot-name">{PROFILE.name}</p>
-        <p>{PROFILE.tagline}</p>
+        <div className="boot-hello">
+          <Eyes target={target} calm={calm} />
+          <div>
+            <p>Halo, saya</p>
+            <p className="boot-name">{PROFILE.name}</p>
+          </div>
+        </div>
+        <p>{PROFILE.intro}</p>
+        <Built calm={calm} />
         <div
           ref={bar}
           className="boot-bar"

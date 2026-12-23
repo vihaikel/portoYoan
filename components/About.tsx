@@ -5,9 +5,17 @@ export function About({ onOpen }: { onOpen: OpenWindow }) {
   return (
     <>
       <h1>{PROFILE.name}</h1>
-      {PROFILE.about.map((text) => (
-        <p key={text}>{text}</p>
-      ))}
+      <p>{PROFILE.slogan}</p>
+      <table className="status">
+        <tbody>
+          {PROFILE.status.map(([label, value]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <div className="actions">
         <button type="button" className="btn btn-main" onClick={(e) => onOpen('kontak', e.currentTarget)}>
           Hubungi saya

@@ -7,6 +7,8 @@ export type ProjectImage = { file: string; width: number; height: number; captio
 
 export type Project = {
   name: string;
+  /** Lanjutan kalimat "Saya membangun" di layar pembuka. Hanya bagian yang dikerjakan Yoan. */
+  built: string;
   /** Satu kalimat di daftar isi folder. */
   summary: string;
   problem: string;
@@ -65,6 +67,7 @@ export const FOLDERS: readonly Folder[] = [
 export const PROJECTS: Record<ProjectId, Project> = {
   vendai: {
     name: 'VendAI',
+    built: 'VendAI, model risiko vendor dengan ROC-AUC 0,934',
     summary: 'Mencari vendor suvenir yang aman, sesuai anggaran, dan tepat waktu.',
     problem: 'Toko suvenir dan hampers sulit memilih vendor yang aman, sesuai anggaran, dan tepat waktu.',
     steps: [
@@ -106,6 +109,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   'ruang-kuliah': {
     name: 'Kenyamanan Ruang Kuliah',
+    built: 'model K-Means untuk menilai kenyamanan ruang kuliah',
     summary: 'Menilai kenyamanan ruang dari CO2, kelembapan, dan suhu.',
     problem: 'Data sensor ruang kuliah tidak punya label nyaman atau tidak nyaman.',
     steps: [
@@ -132,6 +136,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   cctv: {
     name: 'Penghitung Kendaraan CCTV',
+    built: 'penghitung kendaraan dari CCTV dengan YOLOv8n',
     summary: 'Menghitung kendaraan dan orang dari CCTV tanpa GPU.',
     problem: 'Menghitung kendaraan dari CCTV biasanya membutuhkan GPU.',
     steps: [
@@ -157,6 +162,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   rag: {
     name: 'RAG Document FAQ',
+    built: 'pemotong dokumen untuk RAG, tahap awal tanya jawab',
     summary: 'Tanya jawab untuk dokumen pedoman yang tebal. Sedang dikerjakan.',
     problem: 'Mencari aturan di pedoman yang tebal memakan waktu.',
     steps: [
@@ -177,6 +183,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   'finger-math': {
     name: 'Finger Math',
+    built: 'Finger Math, game berhitung dengan jari di depan kamera',
     summary: 'Menjawab soal hitungan dengan jari di depan kamera.',
     problem: 'Latihan berhitung terasa membosankan.',
     steps: [
@@ -202,6 +209,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   'fruit-ninja': {
     name: 'Fruit Ninja',
+    built: 'Fruit Ninja yang dimainkan dengan ujung telunjuk',
     summary: 'Memotong buah dengan ujung jari telunjuk.',
     problem: 'Bermain tanpa menyentuh perangkat.',
     steps: [
@@ -221,6 +229,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   'wizard-game': {
     name: 'Wizard Game',
+    built: 'Wizard Game dengan empat jurus dari gerakan tangan',
     summary: 'Mengeluarkan jurus dengan gerakan tangan.',
     problem: 'Mengendalikan game dengan gerakan tangan.',
     steps: [
@@ -236,6 +245,7 @@ export const PROJECTS: Record<ProjectId, Project> = {
   },
   'udara-benowo': {
     name: 'Kualitas Udara Benowo',
+    built: 'penyimpanan HDFS untuk 106.157 baris data kualitas udara',
     summary: 'Mengolah data sensor udara Surabaya dari 2022 sampai 2025.',
     problem: 'Data sensor udara bertahun-tahun perlu disimpan dan diolah dalam jumlah besar.',
     steps: [

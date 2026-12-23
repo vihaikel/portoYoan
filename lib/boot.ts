@@ -6,7 +6,6 @@ export const FIRST_DELAY = 450;
 /** Nilai data-pembuka setelah BootScreen siap dan mengambil alih klik dan tombol. */
 export const TAKEN_OVER = 'siap';
 
-const VISITED_KEY = 'sudah-masuk';
 const SHORTCUT_KEYS = '^(Tab|Shift|Control|Alt|AltGraph|Meta|F[0-9]+)$';
 const FOLDER_COUNT = 4;
 const PROJECT_COUNT = 8;
@@ -39,22 +38,12 @@ export function pupilOffset(eye: Point, target: Point | null, eyesWidth: number)
 }
 
 /**
- * Berjalan di <head> sebelum halaman tergambar, supaya layar pembuka tidak berkedip saat dimuat ulang.
+ * Berjalan di <head> sebelum halaman tergambar, supaya layar utama tidak terlihat sekejap sebelum layar pembuka.
  * Pengunjung juga bisa masuk lewat skrip ini selama BootScreen belum siap atau gagal dimuat.
  */
-export const BOOT_SCRIPT = `(function(){var d=document.documentElement.dataset,v=null;
-try{v=sessionStorage.getItem('${VISITED_KEY}')}catch(e){}
-if(v||location.hash.indexOf('#proyek/')===0)return;
+export const BOOT_SCRIPT = `(function(){var d=document.documentElement.dataset;
 d.pembuka='1';
-function masuk(){if(d.pembuka!=='1')return;delete d.pembuka;try{sessionStorage.setItem('${VISITED_KEY}','1')}catch(e){}}
+function masuk(){if(d.pembuka==='1')delete d.pembuka}
 document.addEventListener('click',masuk,true);
 document.addEventListener('keydown',function(e){
 if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/${SHORTCUT_KEYS}/.test(e.key))masuk()},true)})()`;
-
-export function rememberVisit(): void {
-  try {
-    sessionStorage.setItem(VISITED_KEY, '1');
-  } catch {
-    // Penyimpanan diblokir: layar pembuka muncul lagi di pemuatan berikutnya.
-  }
-}

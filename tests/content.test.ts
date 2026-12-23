@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { CERTIFICATES, EXPERIENCES, LEARNING } from '../content/experience.ts';
+import { PROFILE } from '../content/profile.ts';
 import { PROJECTS } from '../content/projects.ts';
 import { SKILLS } from '../content/skills.ts';
 import { projectTabs } from '../lib/tabs.ts';
@@ -87,4 +88,16 @@ test('data pribadi yang tidak boleh tampil memang tidak ada', () => {
     const text = readFileSync(`content/${file}`, 'utf8');
     assert.doesNotMatch(text, /whatsapp|instagram|\bNIM\b|\+62|\b08\d{8,}/i, file);
   }
+});
+
+test('setiap proyek punya kalimat perkenalan yang pas setelah "Saya membangun"', () => {
+  const lines = Object.values(PROJECTS).map((project) => project.built);
+  assert.equal(new Set(lines).size, 8);
+  // Paling panjang tiga baris di layar 320px.
+  for (const line of lines) assert.ok(line.length <= 60 && !line.endsWith('.'), line);
+});
+
+test('status diri lengkap, tanpa alamat rinci', () => {
+  assert.deepEqual(PROFILE.status.map(([label]) => label), ['Bidang studi', 'Fokus', 'Domisili', 'Status']);
+  assert.ok(!/jalan|jl\.|rt |rw |\d/i.test(PROFILE.status.find(([label]) => label === 'Domisili')![1]));
 });

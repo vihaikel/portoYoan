@@ -34,39 +34,36 @@ test('pupil mengikuti sasaran, atau lurus jika tidak ada', () => {
   assert.deepEqual(pupilOffset(eye, { x: -1, y: -1 }, 252), { dx: 0, dy: 0 });
 });
 
-test('layar pembuka hanya di awal kunjungan, dan tetap muncul saat penyimpanan diblokir', () => {
-  const shows = (getItem: () => string | null, hash = '') => {
-    const dataset: Record<string, string> = {};
-    new Function('sessionStorage', 'location', 'document', BOOT_SCRIPT)(
-      { getItem }, { hash }, { documentElement: { dataset }, addEventListener: () => {} },
-    );
-    return dataset.pembuka === '1';
-  };
-  assert.equal(shows(() => null), true);
-  assert.equal(shows(() => '1'), false);
-  assert.equal(shows(() => null, '#proyek/vendai'), false);
-  assert.equal(shows(() => null, '#kontak'), true);
-  assert.equal(shows(() => { throw new Error('diblokir'); }), true);
+/** Menjalankan skrip di <head> dengan halaman tiruan. */
+function runScript(hash = '') {
+  const dataset: Record<string, string> = {};
+  const handlers: Record<string, (e: object) => void> = {};
+  new Function('location', 'document', BOOT_SCRIPT)(
+    { hash },
+    { documentElement: { dataset }, addEventListener: (type: string, f: (e: object) => void) => { handlers[type] = f; } },
+  );
+  return { dataset, handlers };
+}
+
+test('layar pembuka tampil setiap kali halaman dimuat, juga dari tautan proyek', () => {
+  for (const hash of ['', '#kontak', '#proyek/vendai', '#proyek/cctv/trial']) {
+    // Dimuat dua kali: yang kedua sama dengan menekan muat ulang.
+    assert.equal(runScript(hash).dataset.pembuka, '1', hash);
+    assert.equal(runScript(hash).dataset.pembuka, '1', hash);
+  }
 });
 
 test('bisa masuk walau skrip utama belum atau gagal dimuat', () => {
-  const press = (type: string, event: object, pembuka = '1') => {
-    const dataset: Record<string, string> = {};
-    const saved: string[] = [];
-    const handlers: Record<string, (e: object) => void> = {};
-    new Function('sessionStorage', 'location', 'document', BOOT_SCRIPT)(
-      { getItem: () => null, setItem: (key: string) => saved.push(key) },
-      { hash: '' },
-      { documentElement: { dataset }, addEventListener: (t: string, f: (e: object) => void) => { handlers[t] = f; } },
-    );
+  const isShownAfter = (type: string, event: object, pembuka = '1') => {
+    const { dataset, handlers } = runScript();
     dataset.pembuka = pembuka;
     handlers[type](event);
-    return { shown: 'pembuka' in dataset, saved: saved.length };
+    return 'pembuka' in dataset;
   };
-  assert.deepEqual(press('click', {}), { shown: false, saved: 1 });
-  assert.deepEqual(press('keydown', { key: 'Enter' }), { shown: false, saved: 1 });
-  assert.deepEqual(press('keydown', { key: 'Tab' }), { shown: true, saved: 0 });
-  assert.deepEqual(press('keydown', { key: 'r', ctrlKey: true }), { shown: true, saved: 0 });
+  assert.equal(isShownAfter('click', {}), false);
+  assert.equal(isShownAfter('keydown', { key: 'Enter' }), false);
+  assert.equal(isShownAfter('keydown', { key: 'Tab' }), true);
+  assert.equal(isShownAfter('keydown', { key: 'r', ctrlKey: true }), true);
   // Setelah BootScreen siap, skrip ini tidak ikut campur lagi.
-  assert.deepEqual(press('click', {}, TAKEN_OVER), { shown: true, saved: 0 });
+  assert.equal(isShownAfter('click', {}, TAKEN_OVER), true);
 });
