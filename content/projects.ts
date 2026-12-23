@@ -213,6 +213,10 @@ export const PROJECTS: Record<ProjectId, Project> = {
     role: 'Dikerjakan sendiri.',
     tools: 'Python, OpenCV, MediaPipe',
     repo: 'https://github.com/vihaikel/Comp-Vis-Fruit-Ninja',
+    demo: {
+      hint: 'Potong buah dengan telunjuk di depan kamera, atau dengan mouse dan jari di layar.',
+      origin: 'Lontaran buah, skor, dan level sama dengan versi Python. Buahnya digambar ulang, dan suaranya tidak disertakan.',
+    },
     images: [],
   },
   'wizard-game': {

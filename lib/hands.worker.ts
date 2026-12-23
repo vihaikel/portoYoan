@@ -6,14 +6,15 @@ export type HandsReply =
   | { type: 'progress'; bytes: number }
   | { type: 'starting' }
   | { type: 'ready' }
-  | { type: 'hands'; hands: Hand[] }
+  /** Gambarnya dikembalikan supaya bisa ditampilkan bersama titik tangannya. */
+  | { type: 'hands'; hands: Hand[]; frame: ImageBitmap }
   | { type: 'failed'; failure: 'download' | 'model' };
 
-/** Pesan pertama kosong untuk memulai, selanjutnya satu gambar kamera per pesan. */
-export type HandsRequest = { frame?: ImageBitmap; time: number };
+/** Pesan pertama untuk memulai, selanjutnya satu gambar kamera per pesan. */
+export type HandsRequest = { maxHands: number } | { frame: ImageBitmap; time: number };
 
 const scope = self as unknown as {
-  postMessage(reply: HandsReply): void;
+  postMessage(reply: HandsReply, transfer?: Transferable[]): void;
   onmessage: ((event: MessageEvent<HandsRequest>) => void) | null;
   fetch: typeof fetch;
 };
@@ -27,7 +28,7 @@ scope.fetch = (input, init) => {
     : Promise.reject(new TypeError(`Diblokir: ${url.origin}`));
 };
 
-async function start(): Promise<HandLandmarker> {
+async function start(maxHands: number): Promise<HandLandmarker> {
   const download = createDownloader((bytes) => scope.postMessage({ type: 'progress', bytes }));
   const [loader, engine, model] = await Promise.all([
     download(new URL('@mediapipe/tasks-vision/vision_wasm_internal.js', import.meta.url)),
@@ -45,24 +46,25 @@ async function start(): Promise<HandLandmarker> {
     HandLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetBuffer: new Uint8Array(model.slice(0)), delegate },
       runningMode: 'VIDEO',
-      numHands: 2,
+      numHands: maxHands,
     });
   return create('GPU').catch(() => create('CPU'));
 }
 
 let detector: HandLandmarker | null = null;
 
-scope.onmessage = async ({ data: { frame, time } }) => {
+scope.onmessage = async ({ data }) => {
   try {
-    if (!frame) {
-      detector = await start();
+    if ('maxHands' in data) {
+      detector = await start(data.maxHands);
       // Gambar pertama bisa butuh beberapa detik, jadi dihitung sebelum kameranya dipakai.
-      detector.detectForVideo(new ImageData(640, 480), time);
+      detector.detectForVideo(new ImageData(640, 480), 0);
       scope.postMessage({ type: 'ready' });
     } else if (detector) {
+      const { frame, time } = data;
       const { landmarks } = detector.detectForVideo(frame, time);
-      frame.close();
-      scope.postMessage({ type: 'hands', hands: landmarks.map((hand) => hand.map(({ x, y, z }) => ({ x, y, z }))) });
+      const hands = landmarks.map((hand) => hand.map(({ x, y, z }) => ({ x, y, z })));
+      scope.postMessage({ type: 'hands', hands, frame }, [frame]);
     }
   } catch (error) {
     const isDownload = error instanceof Error && error.message === 'download';
