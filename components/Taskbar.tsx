@@ -1,6 +1,5 @@
+import { PROFILE } from '../content/profile.ts';
 import type { WindowId } from '../lib/windows.ts';
-
-const GITHUB = 'https://github.com/vihaikel';
 
 export function Taskbar({ onOpen }: { onOpen: (id: WindowId) => void }) {
   return (
@@ -11,7 +10,7 @@ export function Taskbar({ onOpen }: { onOpen: (id: WindowId) => void }) {
       <button type="button" className="btn" onClick={() => onOpen('belajar')}>
         Belajar
       </button>
-      <a className="btn task-github" href={GITHUB} target="_blank" rel="noopener">
+      <a className="btn task-github" href={PROFILE.github} target="_blank" rel="noopener">
         GitHub
       </a>
       <button type="button" className="btn btn-main" onClick={() => onOpen('kontak')}>

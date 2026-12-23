@@ -235,6 +235,35 @@ h2 {
   max-width: 62ch;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 18px;
+}
+
+dt {
+  color: var(--dim);
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
+/* Tetap ada di halaman walau kosong, supaya pembaca layar mendengar saat isinya berubah. */
+[role='status']:empty {
+  margin-top: -14px;
+}
+
+.phone-only {
+  display: none;
+}
+
 .wire {
   position: fixed;
   z-index: 1000;
@@ -258,6 +287,12 @@ h2 {
 
 .task .btn-main {
   margin-left: auto;
+}
+
+.no-script {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 2px solid var(--line);
 }
 
 /* HP */
@@ -323,5 +358,9 @@ h2 {
 
   .task-github {
     display: none;
+  }
+
+  .phone-only {
+    display: inline-block;
   }
 }

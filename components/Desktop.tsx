@@ -8,6 +8,8 @@ import {
   INITIAL_WINDOWS, clampDrag, closeWindow, movePosition, openWindow, topWindow,
 } from '../lib/windows.ts';
 import type { Point, WindowId, WindowsState } from '../lib/windows.ts';
+import { About } from './About.tsx';
+import { Contact } from './Contact.tsx';
 import { FolderIcon } from './FolderIcon.tsx';
 import { Taskbar } from './Taskbar.tsx';
 import { Window, isPhone, windowDomId } from './Window.tsx';
@@ -21,7 +23,9 @@ function setAddress(id: WindowId | null, how: 'push' | 'replace') {
   else window.history.replaceState(null, '', url);
 }
 
-function content(): ReactNode {
+function content(id: WindowId, open: (id: WindowId) => void): ReactNode {
+  if (id === 'tentang') return <About onOpen={open} />;
+  if (id === 'kontak') return <Contact />;
   return <p className="dim">Isi jendela ini dibuat di tahap 2.</p>;
 }
 
@@ -149,7 +153,7 @@ export function Desktop() {
             onFocus={raise}
             onMove={move}
           >
-            {content()}
+            {content(item.id, open)}
           </Window>
         ))}
       </main>
