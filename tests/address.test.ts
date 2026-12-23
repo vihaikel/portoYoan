@@ -11,13 +11,14 @@ test('alamat jendela', () => {
 });
 
 test('alamat langsung ke prototype', () => {
-  assert.deepEqual(parseHash('#proyek/vendai/coba'), { id: 'proyek/vendai', tab: 'coba' });
+  assert.deepEqual(parseHash('#proyek/vendai/trial'), { id: 'proyek/vendai', tab: 'trial' });
+  assert.equal(toHash('proyek/vendai', 'trial'), '#proyek/vendai/trial');
 });
 
 test('alamat rusak ditolak tanpa error', () => {
   const rusak = [
     '', '#', '#asal', '#proyek/tidak-ada', '#proyek/constructor', '#proyek/%E0%A4%A', '#proyek', '#folder/',
-    '#folder/computer-vision/coba', '#proyek/vendai/lain', '#proyek/vendai/coba/lagi',
+    '#folder/computer-vision/trial', '#proyek/vendai/lain', '#proyek/vendai/trial/lagi',
   ];
   for (const hash of rusak) assert.equal(parseHash(hash), null, hash);
 });

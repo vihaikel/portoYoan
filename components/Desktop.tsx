@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { FOLDERS } from '../content/projects.ts';
+import { FOLDERS, PROJECTS } from '../content/projects.ts';
 import type { FolderId, ProjectId } from '../content/projects.ts';
 import { parseHash, toHash } from '../lib/address.ts';
+import type { Address } from '../lib/address.ts';
 import { nextStep } from '../lib/history.ts';
 import type { Entry } from '../lib/history.ts';
+import type { TabId } from '../lib/tabs.ts';
 import {
   INITIAL_WINDOWS, closeWindow, keepInside, movePosition, openWindow, placeWindow, topWindow,
 } from '../lib/windows.ts';
@@ -30,26 +32,41 @@ type HistoryState = { jendela?: Entry } | null;
 
 const readEntry = () => (window.history.state as HistoryState)?.jendela;
 
-function writeEntry(entry: Entry, how: 'push' | 'replace') {
-  const url = entry.top ? toHash(entry.top) : window.location.pathname + window.location.search;
+/** Tab yang terbuka di tiap jendela proyek. Yang tidak tercatat berarti Deskripsi. */
+type Tabs = Partial<Record<WindowId, TabId>>;
+
+const projectOf = (id: WindowId) => (id.startsWith('proyek/') ? (id.slice('proyek/'.length) as ProjectId) : null);
+
+/** Alamat hanya bisa membuka tab Trial di proyek yang punya prototype. */
+function tabFrom({ id, tab }: Address): TabId {
+  const project = projectOf(id);
+  return tab === 'trial' && project && PROJECTS[project].demo ? 'trial' : 'deskripsi';
+}
+
+function writeEntry(entry: Entry, how: 'push' | 'replace', tabs: Tabs) {
+  const tab = entry.top && tabs[entry.top] === 'trial' ? 'trial' : null;
+  const url = entry.top ? toHash(entry.top, tab) : window.location.pathname + window.location.search;
   const state: HistoryState = { jendela: entry };
   if (how === 'push') window.history.pushState(state, '', url);
   else window.history.replaceState(state, '', url);
 }
 
-function content(id: WindowId, open: OpenWindow): ReactNode {
+function content(id: WindowId, open: OpenWindow, tabs: Tabs, onTab: (id: WindowId, tab: TabId) => void): ReactNode {
   if (id === 'tentang') return <About onOpen={open} />;
   if (id === 'kontak') return <Contact />;
   if (id === 'belajar') return <Learning />;
   if (id.startsWith('folder/')) return <FolderView id={id.slice('folder/'.length) as FolderId} onOpen={open} />;
-  return <ProjectView id={id.slice('proyek/'.length) as ProjectId} />;
+  const project = projectOf(id);
+  return project && <ProjectView id={project} tab={tabs[id] ?? 'deskripsi'} onTab={(tab) => onTab(id, tab)} />;
 }
 
 export function Desktop() {
   const [windows, setWindows] = useState<WindowsState>(INITIAL_WINDOWS);
   const [origin, setOrigin] = useState<{ id: WindowId; rect: DOMRect } | null>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const [tabs, setTabs] = useState<Tabs>({});
   const current = useRef(windows);
+  const currentTabs = useRef(tabs);
   const openers = useRef(new Map<WindowId, HTMLElement>());
   const desk = useRef<HTMLElement>(null);
   /** Sedang mundur sendiri di riwayat, menunggu popstate. */
@@ -60,6 +77,12 @@ export function Desktop() {
     setWindows(next);
   }, []);
 
+  const updateTab = useCallback((id: WindowId, tab: TabId) => {
+    if ((currentTabs.current[id] ?? 'deskripsi') === tab) return;
+    currentTabs.current = { ...currentTabs.current, [id]: tab };
+    setTabs(currentTabs.current);
+  }, []);
+
   const settleHistory = useCallback(() => {
     if (goingBack.current) return;
     const step = nextStep(readEntry() ?? { top: null }, current.current);
@@ -67,7 +90,7 @@ export function Desktop() {
       goingBack.current = true;
       window.history.back();
     } else if (step.how !== 'none') {
-      writeEntry(step.entry, step.how);
+      writeEntry(step.entry, step.how, currentTabs.current);
     }
   }, []);
 
@@ -86,6 +109,7 @@ export function Desktop() {
   const close = useCallback(
     (id: WindowId) => {
       update(closeWindow(current.current, id));
+      updateTab(id, 'deskripsi');
       settleHistory();
       setFocusRequest({ closedBy: openers.current.get(id) ?? null });
       openers.current.delete(id);
@@ -100,6 +124,16 @@ export function Desktop() {
       settleHistory();
     },
     [settleHistory, update],
+  );
+
+  /** Tab Trial ikut tertulis di alamat, supaya tautannya bisa disalin dan halamannya bisa dimuat ulang. */
+  const chooseTab = useCallback(
+    (id: WindowId, tab: TabId) => {
+      updateTab(id, tab);
+      const entry = readEntry();
+      if (entry?.top === id) writeEntry(entry, 'replace', currentTabs.current);
+    },
+    [updateTab],
   );
 
   const move = useCallback(
@@ -147,9 +181,15 @@ export function Desktop() {
     const followAddress = () => {
       const before = topWindow(current.current);
       const known = readEntry();
-      const id = known ? known.top : (parseHash(window.location.hash)?.id ?? 'tentang');
+      const address = parseHash(window.location.hash);
+      const id = known ? known.top : (address?.id ?? 'tentang');
+      if (address && address.id === id) {
+        const tab = tabFrom(address);
+        // Alamat tanpa /trial tidak menutup tab Tampilan yang sedang terbuka.
+        if (tab === 'trial' || currentTabs.current[id] === 'trial') updateTab(id, tab);
+      }
       update(id ? openWindow(current.current, id) : { ...current.current, items: [] });
-      if (!known) writeEntry({ top: id, under: before }, 'replace');
+      if (!known) writeEntry({ top: id, under: before }, 'replace', currentTabs.current);
       setFocusRequest(id ? { open: id } : { closedBy: null });
     };
     const onPopState = () => {
@@ -176,7 +216,10 @@ export function Desktop() {
     const onResize = () => refit();
 
     const address = parseHash(window.location.hash);
-    if (address) update(openWindow(current.current, address.id));
+    if (address) {
+      update(openWindow(current.current, address.id));
+      updateTab(address.id, tabFrom(address));
+    }
     // Isi state lain milik Next.js harus ikut, karena Next.js memuat ulang halaman jika state itu hilang.
     const entry: Entry = { ...readEntry(), top: address?.id ?? 'tentang' };
     const url = window.location.hash && !address ? toHash('tentang') : window.location.href;
@@ -190,7 +233,7 @@ export function Desktop() {
       window.removeEventListener('resize', onResize);
       document.removeEventListener('keydown', onKey);
     };
-  }, [close, refit, settleHistory, update]);
+  }, [close, refit, settleHistory, update, updateTab]);
 
   // Urutan di halaman tetap, hanya z-index yang berubah. Memindahkan elemen saat ditekan bisa membatalkan klik.
   const stable = [...windows.items].sort((a, b) => a.slot - b.slot);
@@ -220,7 +263,7 @@ export function Desktop() {
             onMove={move}
             onResized={refit}
           >
-            {content(item.id, open)}
+            {content(item.id, open, tabs, chooseTab)}
           </Window>
         ))}
       </main>

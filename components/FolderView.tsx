@@ -11,6 +11,7 @@ export function FolderView({ id, onOpen }: { id: FolderId; onOpen: OpenWindow })
           <button type="button" onClick={(e) => onOpen(`proyek/${p}`, e.currentTarget)}>
             <b>{PROJECTS[p].name}</b>
             <span>{PROJECTS[p].summary}</span>
+            {PROJECTS[p].demo && <span className="hint">{`Bisa dicoba: ${PROJECTS[p].demo.hint}`}</span>}
           </button>
         </li>
       ))}
