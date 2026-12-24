@@ -60,5 +60,6 @@ export const LEARNING: readonly { when: string; what: string }[] = [
   { when: 'Agu 2026', what: 'Mulai VendAI: model, API, dan database dalam satu sistem.' },
   { when: 'Okt 2026', what: 'Tiga game computer vision: Finger Math, Fruit Ninja, dan Wizard Game.' },
   { when: 'Des 2026', what: 'Spark dan HDFS, model yang berjalan di ESP32, dan YOLOv8n.' },
-  { when: 'Sekarang', what: 'RAG untuk tanya jawab dokumen.' },
+  { when: 'Des 2026', what: 'RAG Doc Assistant: tanya jawab dokumen dengan Qdrant dan Gemini.' },
+  { when: 'Sekarang', what: 'Mengembangkan dashboard deteksi churn pelanggan.' },
 ];

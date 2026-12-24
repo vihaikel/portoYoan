@@ -62,7 +62,7 @@ test('tab Tampilan hanya untuk proyek bergambar, tab Trial hanya untuk yang suda
 });
 
 test('linimasa berurutan dan diakhiri yang sedang dipelajari', () => {
-  assert.equal(LEARNING.length, 6);
+  assert.equal(LEARNING.length, 7);
   assert.equal(LEARNING.at(-1)?.when, 'Sekarang');
 });
 
