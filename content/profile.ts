@@ -3,11 +3,11 @@ export const PROFILE = {
   tagline: 'Portofolio machine learning, AI, dan data. Sedang mencari magang.',
   slogan: 'Dari data mentah menjadi model yang bisa langsung dicoba.',
   /** Kalimat perkenalan di layar pembuka. */
-  intro: 'Mahasiswa Informatika di Surabaya. Fokus saya machine learning, AI, dan data engineering.',
+  intro: 'Mahasiswa Informatika di Surabaya. Fokus saya ML/AI Engineer dan Data Scientist.',
   /** Tabel di Tentang. */
   status: [
     ['Bidang studi', 'S1 Informatika, Universitas Negeri Surabaya'],
-    ['Fokus', 'Machine learning, AI, dan data engineering'],
+    ['Fokus', 'ML/AI Engineer dan Data Scientist'],
     ['Domisili', 'Surabaya, Jawa Timur'],
     ['Status', 'Mencari magang (internship)'],
   ],

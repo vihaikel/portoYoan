@@ -11,11 +11,11 @@ test('seluruh bar terisi dalam 4,34 detik', () => {
 });
 
 test('teks status menghitung folder, lalu proyek, lalu siap', () => {
-  assert.equal(statusText(0), 'Memuat folder 1 dari 4');
-  assert.equal(statusText(6), 'Memuat folder 4 dari 4');
-  assert.equal(statusText(7), 'Memuat proyek 1 dari 8');
+  assert.equal(statusText(0), 'Memuat folder 1 dari 5');
+  assert.equal(statusText(7), 'Memuat folder 5 dari 5');
+  assert.equal(statusText(8), 'Memuat proyek 1 dari 8');
   assert.equal(statusText(19), 'Memuat proyek 8 dari 8');
-  assert.equal(statusText(20), 'Siap. 4 folder dan 8 proyek.');
+  assert.equal(statusText(20), 'Siap. 5 folder dan 8 proyek.');
 });
 
 test('tombol apa saja untuk masuk, kecuali pintasan browser', () => {

@@ -68,8 +68,8 @@ test('linimasa berurutan dan diakhiri yang sedang dipelajari', () => {
 
 test('skill hanya yang teknikal, dengan persentase puluhan supaya pas dengan barnya', () => {
   const items = SKILLS.flatMap((group) => group.items);
-  assert.equal(items.length, 12);
-  assert.equal(new Set(items.map((item) => item.name)).size, 12);
+  assert.equal(items.length, 15);
+  assert.equal(new Set(items.map((item) => item.name)).size, 15);
   for (const { name, level } of items) assert.ok(level >= 70 && level <= 90 && level % 10 === 0, name);
   assert.equal(items.find((item) => item.name === 'Python')?.level, 90);
   assert.equal(items.find((item) => item.name === 'MediaPipe')?.level, 80);

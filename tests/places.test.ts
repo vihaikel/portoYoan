@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PLACES, childrenOf, pathOf } from '../lib/places.ts';
 
-test('lima folder di awal, empat kategori di Projects', () => {
+test('lima folder di awal, lima kategori di Projects', () => {
   assert.deepEqual(childrenOf('home').map((id) => PLACES.get(id)?.name), ['Tentang', 'Skills', 'Pengalaman', 'Projects', 'Apps']);
-  assert.equal(childrenOf('projects').length, 4);
+  assert.equal(childrenOf('projects').length, 5);
   assert.deepEqual(childrenOf('skills'), []);
 });
 

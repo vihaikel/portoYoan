@@ -7,7 +7,7 @@ export const FIRST_DELAY = 450;
 export const TAKEN_OVER = 'siap';
 
 const SHORTCUT_KEYS = '^(Tab|Shift|Control|Alt|AltGraph|Meta|F[0-9]+)$';
-const FOLDER_COUNT = 4;
+const FOLDER_COUNT = 5;
 const PROJECT_COUNT = 8;
 
 /** Jeda yang sedikit tidak rata, seperti komputer lama. */

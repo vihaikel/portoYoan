@@ -40,9 +40,9 @@ test('alamat rusak ditolak tanpa error', () => {
   for (const hash of rusak) assert.equal(parseHash(hash), null, hash);
 });
 
-test('delapan proyek di empat folder, semua alamatnya bolak-balik', () => {
+test('delapan proyek di lima folder, semua alamatnya bolak-balik', () => {
   const projects = FOLDERS.flatMap((f) => f.projects);
-  assert.equal(FOLDERS.length, 4);
+  assert.equal(FOLDERS.length, 5);
   assert.equal(new Set(projects).size, 8);
   for (const f of FOLDERS) assert.equal(parseHash(toHash('project', { place: f.id }))?.place, f.id);
   for (const p of projects) assert.equal(parseHash(toHash(`proyek/${p}`))?.id, `proyek/${p}`);
