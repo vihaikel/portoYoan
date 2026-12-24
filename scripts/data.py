@@ -101,18 +101,33 @@ def air():
 
 
 def rag():
-    # Hanya halaman aturan. Halaman yang memuat nama, NIP, atau tanda tangan tidak dipakai.
-    pages = {12: "Skema dan konversi SKS", 13: "Pembimbingan dan KKNT", 29: "Tujuan magang",
-             35: "Syarat tempat magang", 36: "Syarat peserta magang", 109: "Etika magang"}
-    path = repos / "RAG-based-AI-for-document-FAQ/data/chunks.jsonl"
-    chunks = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    write(data / "rag.json", {
-        "totalChunks": len(chunks), "totalPages": len({c["pdf_page"] for c in chunks}),
-        "pages": [{
-            "title": title, "printedPage": found[0]["printed_page"], "pdfPage": number, "ocr": found[0]["is_ocr"],
-            "chunks": [c["text"] for c in found],
-        } for number, title in pages.items() if (found := [c for c in chunks if c["pdf_page"] == number])],
-    })
+    # 20 pertanyaan set test, dengan jawaban yang tersimpan saat evaluasi. Tidak ada yang disaring.
+    repo = repos / "RAG-based-AI-for-document-QnA"
+
+    def lines(file):
+        return [json.loads(line) for line in (repo / file).read_text(encoding="utf-8").splitlines()]
+
+    def without_signature(text):
+        # Bagian pengesahan memuat nama pejabat.
+        return re.sub(r"\nDitetapkan di .*", "\n[Bagian tanda tangan tidak ditampilkan]", text, flags=re.S)
+
+    chunks = {c["id"]: c for c in lines("data/chunks.jsonl")}
+    answers = {a["id"]: a for a in lines("evaluation/results/answers.jsonl")}
+    result = []
+    for q in lines("evaluation/questions.jsonl"):
+        if q["split"] != "test":
+            continue
+        answer, sources = answers[q["id"]], {}
+        for c in (chunks[i] for i in answer["cited"]):
+            sources.setdefault(c["pdf_page"], {
+                "pdfPage": c["pdf_page"], "printedPage": c["printed_page"], "ocr": c["is_ocr"], "chunks": [],
+            })["chunks"].append(without_signature(c["text"]))
+        result.append({
+            "question": q["question"], "expected": q["answer"], "inDocument": bool(q["pages"]),
+            "answer": answer["answer"], "correct": bool(answer["verdict"] and answer["verdict"]["correct"]),
+            "sources": list(sources.values()),
+        })
+    write(data / "rag.json", result)
 
 
 vendai()

@@ -72,7 +72,7 @@ export function Experience({ onOpen }: { onOpen: OpenWindow }) {
         <h2>Yang saya pelajari sejauh ini</h2>
         <ol className="timeline">
           {LEARNING.map((step) => (
-            <li key={step.when}>
+            <li key={step.what}>
               <b>{step.when}</b>
               <span>{step.what}</span>
             </li>

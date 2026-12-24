@@ -53,3 +53,9 @@ save("finger-math", Image.open(finger))
 air = repos / "uas-bigdata-kel10-kualitas-udara/reports"
 save("udara-jam", Image.open(air / "grafik_pola_harian.png"))
 save("udara-bulan", Image.open(air / "grafik_pola_bulanan.png"))
+
+# Bingkai rekaman demo: satu pertanyaan dijawab, satu lagi ditolak.
+demo = Image.open(repos / "RAG-based-AI-for-document-QnA/docs/demo.gif")
+for name, frame in [("rag-jawaban", 3), ("rag-tidak-ditemukan", 6)]:
+    demo.seek(frame)
+    save(name, demo)
