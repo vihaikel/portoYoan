@@ -2,7 +2,8 @@ export type Skill = { name: string; level: number };
 
 /**
  * Persentasenya disetujui Yoan, dihitung dari jumlah proyek yang memakainya:
- * 4 proyek 90, 3 proyek 80, 1 sampai 2 proyek 70. Hanya yang mendukung ML/AI Engineer dan Data Engineering.
+ * 4 proyek 90, 3 proyek 80, 1 sampai 2 proyek 70. Dipilih untuk ML/AI Engineer dan Data Analyst / Data Science.
+ * Alat data engineering ada di Tambahan.
  */
 export const SKILLS: readonly { name: string; items: readonly Skill[] }[] = [
   {
@@ -24,7 +25,15 @@ export const SKILLS: readonly { name: string; items: readonly Skill[] }[] = [
     ],
   },
   {
-    name: 'Data engineering',
+    name: 'Data science',
+    items: [
+      { name: 'Matplotlib', level: 70 },
+      { name: 'Seaborn', level: 70 },
+      { name: 'Jupyter', level: 70 },
+    ],
+  },
+  {
+    name: 'Tambahan',
     items: [
       { name: 'Docker', level: 80 },
       { name: 'SQL', level: 70 },

@@ -1,4 +1,5 @@
-export type FolderId = 'machine-learning' | 'ai-engineering' | 'computer-vision' | 'data-engineering';
+export type FolderId =
+  | 'machine-learning' | 'data-science' | 'ai-engineering' | 'computer-vision' | 'data-engineering';
 
 export type ProjectId =
   | 'vendai' | 'ruang-kuliah' | 'cctv' | 'rag' | 'finger-math' | 'fruit-ninja' | 'wizard-game' | 'udara-benowo';
@@ -42,7 +43,13 @@ export const FOLDERS: readonly Folder[] = [
     id: 'machine-learning',
     name: 'Machine Learning',
     icon: ['1000001', '0010000', '0000101', '0100000', '0001010'],
-    projects: ['vendai', 'ruang-kuliah'],
+    projects: ['vendai'],
+  },
+  {
+    id: 'data-science',
+    name: 'Data Science',
+    icon: ['0000010', '0001010', '0001010', '0101010', '0101010'],
+    projects: ['ruang-kuliah'],
   },
   {
     id: 'ai-engineering',
