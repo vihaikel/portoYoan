@@ -26,7 +26,7 @@ export const SKILLS: readonly { name: string; items: readonly Skill[] }[] = [
   {
     name: 'Data engineering',
     items: [
-      { name: 'Docker', level: 70 },
+      { name: 'Docker', level: 80 },
       { name: 'SQL', level: 70 },
       { name: 'PostgreSQL', level: 70 },
       { name: 'Hadoop', level: 70 },
