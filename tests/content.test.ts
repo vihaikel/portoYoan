@@ -73,6 +73,7 @@ test('skill hanya yang teknikal, dengan persentase puluhan supaya pas dengan bar
   for (const { name, level } of items) assert.ok(level >= 70 && level <= 90 && level % 10 === 0, name);
   assert.equal(items.find((item) => item.name === 'Python')?.level, 90);
   assert.equal(items.find((item) => item.name === 'MediaPipe')?.level, 80);
+  assert.equal(items.find((item) => item.name === 'Docker')?.level, 80);
 });
 
 test('pengalaman dan sertifikat lengkap, dengan tautan bukti yang aman', () => {
